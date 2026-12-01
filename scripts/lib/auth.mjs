@@ -5,6 +5,7 @@ import { Client as FtpClient } from 'basic-ftp';
 import SftpClient from 'ssh2-sftp-client';
 import { HTTPS_EXPRESSION, buildSiteHtaccess, mergeHtaccess } from './htaccess.mjs';
 import { sftpConnectOptions } from './sftp-host-key.mjs';
+import { FTPS_TIMEOUT_MS, connectFtps, reportFtpsError } from './ftps-access.mjs';
 
 /**
  * @typedef {import('./deploy.mjs').DeployConfig} DeployConfig
@@ -204,16 +205,10 @@ const joinRemote = (dir, name) => (dir === '/' ? `/${name}` : `${dir}/${name}`);
  * @param {(client: FtpClient, base: string) => Promise<void>} fn
  */
 async function withFtps(config, fn) {
-    const client = new FtpClient(120_000);
+    const session = { client: new FtpClient(FTPS_TIMEOUT_MS) };
     try {
-        await client.access({
-            host: config.host,
-            port: config.port,
-            user: config.username,
-            password: config.password,
-            secure: true,
-            secureOptions: config.ftpsInsecure ? { rejectUnauthorized: false } : undefined,
-        });
+        await connectFtps(session, config);
+        const client = session.client;
         const loginDir = (await client.pwd()).replace(/\/+$/, '') || '/';
         const base = normalizeBase(config.remotePath);
         if (base !== '/') await client.ensureDir(base);
@@ -222,16 +217,10 @@ async function withFtps(config, fn) {
         console.log(`   Target: ftps://${config.host}:${config.port} (${absolute})`);
         await fn(client, base);
     } catch (error) {
-        const msg = error instanceof Error ? error.message : String(error);
-        if (msg.includes('CERT') || msg.includes('certificate') || msg.includes('altnames')) {
-            console.error('❌ FTPS failed: TLS certificate does not match the FTP hostname.');
-            console.error('   Set DEPLOY_FTPS_INSECURE=true in the vault .env (FileZilla ignores this).');
-        } else {
-            console.error('❌ FTPS operation failed:', error);
-        }
+        reportFtpsError(error, config.host, 'FTPS operation failed');
         process.exit(1);
     } finally {
-        client.close();
+        session.client.close();
     }
 }
 

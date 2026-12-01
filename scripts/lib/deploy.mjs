@@ -26,6 +26,7 @@ import {
 } from './deploy-manifest.mjs';
 import { isProtectedRel, compareUploadParentKeys, groupUploadsByParent, isFtpFileAlreadyGone } from './deploy-paths.mjs';
 import { uploadFromDirFiltered } from './ftps-upload.mjs';
+import { FTPS_TIMEOUT_MS, connectFtps, reportFtpsError } from './ftps-access.mjs';
 import { npmCommand } from './npm-spawn.mjs';
 import { sftpConnectOptions } from './sftp-host-key.mjs';
 /** Shared SFTP client: parallel uploads (single connection). */
@@ -163,6 +164,7 @@ async function persistDeployManifest(vaultRoot, manifest, remote = {}) {
  *   privateKey?: Buffer,
  *   passphrase?: string,
  *   ftpsInsecure?: boolean,
+ *   ftpsCa?: string[],
  *   hostFingerprint?: string,
  *   protect?: string[],
  * }} DeployConfig
@@ -411,18 +413,6 @@ function listLocalFiles(distDir) {
     };
     walk(distDir, '');
     return files;
-}
-
-/** @param {DeployConfig} config */
-function ftpsAccessOptions(config) {
-    return {
-        host: config.host,
-        port: config.port,
-        user: config.username,
-        password: config.password,
-        secure: true,
-        secureOptions: config.ftpsInsecure ? { rejectUnauthorized: false } : undefined,
-    };
 }
 
 /** @param {unknown} error */
@@ -959,8 +949,8 @@ async function refreshFtpsSession(session, config, remoteBase) {
     } catch {
         /* ignore */
     }
-    session.client = new FtpClient(120_000);
-    await session.client.access(ftpsAccessOptions(config));
+    session.client = new FtpClient(FTPS_TIMEOUT_MS);
+    await connectFtps(session, config);
     await prepareFtpsCwd(session, remoteBase);
 }
 
@@ -1230,12 +1220,12 @@ async function uploadDistFtpsFull(config, distDir, mirror, askConfirm) {
     const protect = new Set(config.protect ?? []);
     const localFiles = listLocalFiles(distDir);
     /** @type {{ client: FtpClient }} */
-    const session = { client: new FtpClient(120_000) };
+    const session = { client: new FtpClient(FTPS_TIMEOUT_MS) };
     /** @type {{ lastFile: string, bytesOverall: number, fileOrdinal: number }} */
     const transferState = { lastFile: '', bytesOverall: 0, fileOrdinal: 0 };
 
     try {
-        await session.client.access(ftpsAccessOptions(config));
+        await connectFtps(session, config);
         const loginDir = await session.client.pwd();
         const absoluteTarget =
             remoteBase === '/'
@@ -1305,7 +1295,7 @@ async function uploadDistFtpsFull(config, distDir, mirror, askConfirm) {
         });
         console.log('✅ Manifest updated (local + remote).');
     } catch (error) {
-        handleFtpsUploadError(error);
+        handleFtpsUploadError(error, config);
     } finally {
         session.client.close();
     }
@@ -1322,14 +1312,14 @@ async function uploadDistFtpsIncremental(config, distDir, mirror, askConfirm) {
     const deleteEnabled = mirror;
     const protect = new Set(config.protect ?? []);
     /** @type {{ client: FtpClient }} */
-    const session = { client: new FtpClient(120_000) };
+    const session = { client: new FtpClient(FTPS_TIMEOUT_MS) };
     /** @type {{ lastFile: string, bytesOverall: number, fileOrdinal: number }} */
     const transferState = { lastFile: '', bytesOverall: 0, fileOrdinal: 0 };
 
     try {
         console.log('\n🔍 Incremental deploy (manifest sync)…');
 
-        await session.client.access(ftpsAccessOptions(config));
+        await connectFtps(session, config);
         const loginDir = await session.client.pwd();
         const absoluteTarget =
             remoteBase === '/'
@@ -1397,21 +1387,18 @@ async function uploadDistFtpsIncremental(config, distDir, mirror, askConfirm) {
             );
         }
     } catch (error) {
-        handleFtpsUploadError(error);
+        handleFtpsUploadError(error, config);
     } finally {
         session.client.close();
     }
 }
 
-/** @param {unknown} error */
-function handleFtpsUploadError(error) {
-    const msg = error instanceof Error ? error.message : String(error);
-    if (msg.includes('CERT') || msg.includes('certificate') || msg.includes('altnames')) {
-        console.error('❌ FTPS upload failed: TLS certificate does not match the FTP hostname.');
-        console.error('   FileZilla often ignores this; set DEPLOY_FTPS_INSECURE=true in the vault .env');
-    } else {
-        console.error('❌ FTPS upload failed:', error);
-    }
+/**
+ * @param {unknown} error
+ * @param {DeployConfig} config
+ */
+function handleFtpsUploadError(error, config) {
+    reportFtpsError(error, config.host, 'FTPS upload failed');
     process.exit(1);
 }
 

@@ -13,7 +13,7 @@ credentials and your host, where it lives in the code, and what it does not cove
 | A private note ends up on the web | `_private/`, the vault-root `README.md`, `publish.exclude` and the vault `.gitignore` are excluded from the build; deploy sends only `dist/` | [`config/publish.mjs`](config/publish.mjs), [`config/gitignore.mjs`](config/gitignore.mjs), [`config/loaders/vault-docs.mjs`](config/loaders/vault-docs.mjs) |
 | A secret file in the vault `public/` folder is published | Dotfiles (`.env`…), symbolic links and excluded paths are never copied | [`config/vault-public.mjs`](config/vault-public.mjs) |
 | Deploy credentials committed with the code | They live in the vault `.env`, gitignored; the engine `.env` holds only vault paths | [`.gitignore`](.gitignore), [`.env.example`](.env.example) |
-| Someone between you and the host reads the FTP password | FTPS: TLS required, certificate checked (unless you set `DEPLOY_FTPS_INSECURE=true`) | [`scripts/lib/deploy.mjs`](scripts/lib/deploy.mjs), `ftpsAccessOptions` |
+| Someone between you and the host reads the FTP password | FTPS: TLS required, certificate checked (unless you set `DEPLOY_FTPS_INSECURE=true`); a chain sent without its intermediate is completed from the certificate's AIA URL, each downloaded certificate must have signed the previous one, and the login is retried with full verification up to a root of Node's trust store | [`scripts/lib/ftps-access.mjs`](scripts/lib/ftps-access.mjs), `ftpsAccessOptions`, `connectFtps`; [`scripts/lib/tls-chain.mjs`](scripts/lib/tls-chain.mjs) |
 | Someone poses as the SFTP server and receives the password | With `DEPLOY_HOST_FINGERPRINT`, a server presenting another SSH key is refused before any credential is sent; without it, the fingerprint is printed so you can pin it | [`scripts/lib/sftp-host-key.mjs`](scripts/lib/sftp-host-key.mjs) |
 | A tampered remote manifest makes deploy delete files outside the site folder | A manifest path that is absolute, holds `..`, `\` or a control character is never deleted | [`scripts/lib/deploy-manifest.mjs`](scripts/lib/deploy-manifest.mjs), `isSafeManifestPath` |
 | Mirror deletes files the host manages | Dotfiles (`.htaccess`, `.well-known`…) and `DEPLOY_PROTECT` entries (default `cgi-bin`) are never touched; over SFTP, mirror refuses the server root | [`scripts/lib/deploy-paths.mjs`](scripts/lib/deploy-paths.mjs), `isProtectedRel` |
@@ -58,7 +58,8 @@ credentials and your host, where it lives in the code, and what it does not cove
 - **SFTP without `DEPLOY_HOST_FINGERPRINT`** accepts the server's key, as an SSH client does on a first connection.
   Pin the fingerprint.
 - **FTPS with `DEPLOY_FTPS_INSECURE=true`** accepts any certificate. Use it only when the host presents a certificate
-  for another name (shared hosting) and you trust the network.
+  for another name (shared hosting) and you trust the network. A certificate sent without its intermediate does not
+  need it: the engine completes the chain.
 - **Your host itself**: anyone with write access to the site folder can change the site, the manifest or `.htaccess`.
 - **Known advisories of dependencies** that have no fix yet (`npm audit`): they concern build-time tools reading your
   own files, not the published site.

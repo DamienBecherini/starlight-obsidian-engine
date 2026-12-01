@@ -383,7 +383,7 @@ npm run test:build
 du chargeur de documents du vault, forçage du chemin du vault (`FORCE_VAULT_PATH`), options de ligne de commande du
 déploiement, lecture de la configuration de déploiement (cas nominaux), génération `apr1` / htpasswd Apache, règles
 `.htaccess` du site et lecture du bloc `apache`, robots.txt, JSON-LD et retrait des emojis des titres, motifs noindex et réécriture du sitemap, redirections du `.htaccess`, affichage de la
-progression de l'envoi, lancement de npm sans shell, vérification de la clé du serveur SFTP, chemins dangereux du manifeste. Le build de vérification contrôle aussi `robots.txt`, le bloc
+progression de l'envoi, lancement de npm sans shell, vérification de la clé du serveur SFTP, chemins dangereux du manifeste, complétion de la chaîne de certificats FTPS depuis l'AIA (face à un serveur TLS local et à un serveur FTPS local minimal) et messages d'erreur de certificat. Le build de vérification contrôle aussi `robots.txt`, le bloc
 JSON-LD, la présence d'un seul `twitter:card` et le `<title>` sans emoji.
 
 **Non couvert (volontairement) :** les vrais transferts FTPS/SFTP, les questions git interactives de `publish.mjs`, le
@@ -442,8 +442,10 @@ DEPLOY_PASSWORD=votre-mot-de-passe
 # SFTP seulement : clé SSH attendue du serveur (ssh-keygen -lf, ou affichée au premier déploiement) ; une autre est refusée
 # DEPLOY_HOST_FINGERPRINT=SHA256:...
 
-# FTPS : beaucoup d'hébergements mutualisés présentent un certificat pour un autre nom (ex. *.o2switch.net).
-# FileZilla l'accepte sans rien dire ; cette ligne fait de même :
+# FTPS : le certificat est toujours vérifié ; une chaîne envoyée sans son intermédiaire est complétée
+# (voir « Certificats FTPS » plus bas). Seulement pour un certificat qui ne porte pas le nom de l'hôte
+# (certains hébergements mutualisés en présentent un pour un autre nom, ex. *.o2switch.net), quand aucun
+# nom du certificat ne convient comme DEPLOY_HOST, cette ligne coupe la vérification :
 # DEPLOY_FTPS_INSECURE=true
 
 DEPLOY_REMOTE_PATH=/
@@ -461,6 +463,18 @@ espace : après connexion, le dossier courant est déjà la racine web du site, 
 Ne recopiez **pas** le chemin absolu `/home/UTILISATEUR/site` affiché dans FileZilla : il est relatif au chroot et
 imbriquerait l'envoi dans lui-même. Le moteur affiche la **cible absolue résolue** avant l'envoi pour que vous puissiez
 la vérifier. En SFTP, `/` est la vraie racine du serveur : utilisez plutôt un dossier absolu dédié.
+
+**Certificats FTPS.** Le moteur vérifie le certificat du serveur FTP : chaîne jusqu'à une racine du magasin de
+confiance de Node, et nom de l'hôte. Certains services FTP envoient leur certificat sans le certificat intermédiaire.
+FileZilla va chercher le certificat manquant à l'adresse « CA Issuers » du certificat (extension AIA) ; Node ne le fait
+pas, et échoue avec `unable to verify the first certificate`. Le moteur fait désormais comme FileZilla : il lit le
+certificat du serveur sur une connexion à part, qui ne s'authentifie jamais, télécharge les certificats manquants à leur
+adresse AIA (jusqu'à quatre niveaux), vérifie que chacun a signé le précédent, puis se reconnecte avec la vérification
+complète, et affiche une ligne qui donne l'adresse. La liste complétée sert pour le reste de l'exécution. Un fichier de
+chaîne épinglé dans `NODE_EXTRA_CA_CERTS` n'est plus nécessaire pour cela : un renouvellement sous un autre
+intermédiaire ne casse plus rien. `DEPLOY_FTPS_INSECURE=true` coupe toute vérification : réservez-le à un certificat qui
+ne porte pas le nom de l'hôte. En cas d'échec, le message donne la vraie cause : nom de l'hôte absent du certificat,
+chaîne impossible à compléter (et pourquoi), certificat expiré ou pas encore valide, certificat autosigné.
 
 **Entrées protégées.** À la racine du site FTPS, les entrées gérées par le serveur ne sont jamais envoyées ni
 supprimées par le miroir : tous les fichiers cachés (`.htaccess`, `.well-known`, `.ftpquota`) plus une liste

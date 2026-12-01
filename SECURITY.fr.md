@@ -14,7 +14,7 @@ pas couvert.
 | Une note privée se retrouve sur le web | `_private/`, le `README.md` à la racine du vault, `publish.exclude` et le `.gitignore` du vault sont exclus du build ; le déploiement n'envoie que `dist/` | [`config/publish.mjs`](config/publish.mjs), [`config/gitignore.mjs`](config/gitignore.mjs), [`config/loaders/vault-docs.mjs`](config/loaders/vault-docs.mjs) |
 | Un fichier secret du dossier `public/` du vault est publié | Les fichiers cachés (`.env`…), les liens symboliques et les chemins exclus ne sont jamais copiés | [`config/vault-public.mjs`](config/vault-public.mjs) |
 | Les identifiants de déploiement commités avec le code | Ils sont dans le `.env` du vault, ignoré par git ; le `.env` du moteur ne contient que des chemins de vaults | [`.gitignore`](.gitignore), [`.env.example`](.env.example) |
-| Quelqu'un entre vous et l'hébergeur lit le mot de passe FTP | FTPS : TLS obligatoire, certificat vérifié (sauf si vous définissez `DEPLOY_FTPS_INSECURE=true`) | [`scripts/lib/deploy.mjs`](scripts/lib/deploy.mjs), `ftpsAccessOptions` |
+| Quelqu'un entre vous et l'hébergeur lit le mot de passe FTP | FTPS : TLS obligatoire, certificat vérifié (sauf si vous définissez `DEPLOY_FTPS_INSECURE=true`) ; une chaîne envoyée sans son intermédiaire est complétée depuis l'adresse AIA du certificat, chaque certificat téléchargé doit avoir signé le précédent, et la connexion est refaite avec la vérification complète jusqu'à une racine du magasin de confiance de Node | [`scripts/lib/ftps-access.mjs`](scripts/lib/ftps-access.mjs), `ftpsAccessOptions`, `connectFtps` ; [`scripts/lib/tls-chain.mjs`](scripts/lib/tls-chain.mjs) |
 | Quelqu'un se fait passer pour le serveur SFTP et reçoit le mot de passe | Avec `DEPLOY_HOST_FINGERPRINT`, un serveur qui présente une autre clé SSH est refusé avant l'envoi de tout identifiant ; sans elle, l'empreinte est affichée pour que vous puissiez l'épingler | [`scripts/lib/sftp-host-key.mjs`](scripts/lib/sftp-host-key.mjs) |
 | Un manifeste distant trafiqué fait supprimer des fichiers hors du dossier du site | Un chemin du manifeste absolu, ou contenant `..`, `\` ou un caractère de contrôle, n'est jamais supprimé | [`scripts/lib/deploy-manifest.mjs`](scripts/lib/deploy-manifest.mjs), `isSafeManifestPath` |
 | Le miroir supprime des fichiers gérés par l'hébergeur | Les fichiers cachés (`.htaccess`, `.well-known`…) et les entrées de `DEPLOY_PROTECT` (par défaut `cgi-bin`) ne sont jamais touchés ; en SFTP, le miroir refuse la racine du serveur | [`scripts/lib/deploy-paths.mjs`](scripts/lib/deploy-paths.mjs), `isProtectedRel` |
@@ -64,7 +64,8 @@ pas couvert.
 - **SFTP sans `DEPLOY_HOST_FINGERPRINT`** accepte la clé du serveur, comme un client SSH à la première connexion.
   Épinglez l'empreinte.
 - **FTPS avec `DEPLOY_FTPS_INSECURE=true`** accepte n'importe quel certificat. Ne l'utilisez que si l'hébergeur présente
-  un certificat au nom d'un autre domaine (hébergement mutualisé) et que vous faites confiance au réseau.
+  un certificat au nom d'un autre domaine (hébergement mutualisé) et que vous faites confiance au réseau. Un certificat
+  envoyé sans son intermédiaire n'en a pas besoin : le moteur complète la chaîne.
 - **Votre hébergeur lui-même** : quiconque peut écrire dans le dossier du site peut modifier le site, le manifeste ou le
   `.htaccess`.
 - **Les alertes connues des dépendances** encore sans correctif (`npm audit`) : elles concernent des outils du build qui
