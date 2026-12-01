@@ -371,7 +371,7 @@ npm run test:build
 **Covered:** incremental deploy manifest diff, vault gitignore / `_private` filtering, vault docs
 loader exclusion, vault path override (`FORCE_VAULT_PATH`), deploy CLI flags, deploy config
 parsing (success paths), Apache `apr1` / htpasswd generation, `.htaccess` site rules and `apache` block
-parsing, robots.txt, JSON-LD and title emoji stripping, noindex patterns and sitemap rewriting, `.htaccess` redirects, upload progress formatting, running npm without a shell, SFTP host key check, unsafe manifest paths. The smoke build also
+parsing, robots.txt, JSON-LD and title emoji stripping, noindex patterns and sitemap rewriting, `.htaccess` redirects, upload progress formatting, running npm without a shell, SFTP host key check, unsafe manifest paths, FTPS certificate chain completion from AIA (against a local TLS server and a minimal local FTPS server) and certificate error messages. The smoke build also
 checks `robots.txt`, the JSON-LD block, a single `twitter:card` and the emoji-free `<title>`.
 
 **Not covered (by design):** real FTPS/SFTP transfers, interactive `publish.mjs` git prompts,
@@ -430,8 +430,10 @@ DEPLOY_PASSWORD=your-password
 # SFTP only — expected SSH host key (ssh-keygen -lf, or printed at the first deploy); another key is refused:
 # DEPLOY_HOST_FINGERPRINT=SHA256:...
 
-# FTPS: many shared hosts present a cert for a different name (e.g. *.o2switch.net).
-# FileZilla silently accepts it; set this to do the same:
+# FTPS: the certificate is always verified; a chain sent without its intermediate is completed
+# (see « FTPS certificates » below). Only for a certificate that does not carry the host name
+# (some shared hosts present one for another name, e.g. *.o2switch.net), when no name on it
+# works as DEPLOY_HOST, this turns verification off:
 # DEPLOY_FTPS_INSECURE=true
 
 DEPLOY_REMOTE_PATH=/
@@ -450,6 +452,20 @@ space, so after login the working directory is already the site web root — use
 FileZilla; that path is relative to the chroot and would nest the upload inside itself.
 The engine prints the **resolved absolute target** before uploading so you can confirm.
 For SFTP, `/` is the real server root, so use a dedicated absolute directory instead.
+
+**FTPS certificates.** The engine verifies the FTP server's certificate: chain up to a root of
+Node's trust store, and host name. Some FTP services send their certificate without the
+intermediate one. FileZilla fetches the missing certificate from the « CA Issuers » URL of the
+certificate (AIA extension); Node does not, and fails with `unable to verify the first certificate`.
+The engine now does what FileZilla does: it reads the server certificate on a separate connection
+that never logs in, downloads the missing certificates from their AIA URL (up to four levels),
+checks that each one signed the previous one, then logs in again with full verification, and prints
+one line naming the URL. The completed list is reused for the rest of the run. A pinned chain file
+in `NODE_EXTRA_CA_CERTS` is no longer needed for this, so a renewal under another intermediate
+breaks nothing. `DEPLOY_FTPS_INSECURE=true` turns verification off altogether: keep it for a
+certificate that does not carry the host name. On failure, the message names the actual cause:
+host name not on the certificate, chain that could not be completed (and why), expired or not yet
+valid certificate, self-signed certificate.
 
 **Protected entries.** At the FTPS site root, server-managed entries are never uploaded
 nor deleted by mirror: all dotfiles (`.htaccess`, `.well-known`, `.ftpquota`) plus a
