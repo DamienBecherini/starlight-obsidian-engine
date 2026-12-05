@@ -7,7 +7,7 @@
     "en": { "label": "English", "lang": "en" }
   },
   "seo": { "noindex": ["glossary/**"] },
-  "feedback": { "email": "feedback@example.com", "repository": "example/test-vault" },
+  "feedback": { "email": "feedback@example.com", "repository": "example/test-vault", "githubStar": true },
   "lexicon": {
     "enabled": true,
     "directory": "glossary",

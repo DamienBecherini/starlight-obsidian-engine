@@ -139,7 +139,8 @@ l'apparence, le sujet) et écrit un message. Tout est facultatif.
   "email": "avis@example.com",            // un e-mail, depuis la messagerie du lecteur : privé, sans compte
   "repository": "owner/mon-coffre",       // un ticket de ce dépôt GitHub : public, avec un compte GitHub
   "rating": true,                         // demander une note sur cinq (par défaut : true)
-  "topics": true                          // demander sur quoi porte l'avis (par défaut : true)
+  "topics": true,                         // demander sur quoi porte l'avis (par défaut : true)
+  "githubStar": true                      // « Étoile sur GitHub », un lien vers le dépôt dans la carte (par défaut : false)
 }
 ```
 
@@ -148,6 +149,12 @@ n'envoie rien et ne garde rien : le lecteur voit le texte d'abord, puis l'envoie
 propre compte GitHub, ou le copie. L'e-mail et le ticket contiennent ce que le lecteur a choisi, et le titre et
 l'adresse de la page seulement quand l'avis porte sur cette page. Les libellés existent en français et en anglais
 (les autres langues reçoivent l'anglais). L'adresse est écrite dans les pages du site : prenez-en une faite pour ça.
+
+Avec `"githubStar": true`, la carte sous chaque page reçoit une deuxième rangée, « Ce site vous a été utile ? Une
+étoile sur GitHub aide d'autres lecteurs à le trouver. », et un lien « Étoile sur GitHub » qui ouvre la page de
+`repository` dans un nouvel onglet. L'étoile se donne sur GitHub, avec le compte du lecteur. C'est un simple lien :
+ni script, ni cadre, ni compteur d'étoiles, et le navigateur du lecteur ne demande rien à GitHub tant que le lecteur
+ne le suit pas. Désactivé par défaut (seul `true` l'active), et sans effet sans `repository` valide.
 
 La note de la langue par défaut s'affiche quand une langue n'a pas de traduction. Sans bloc `footer`, rien n'est
 affiché.

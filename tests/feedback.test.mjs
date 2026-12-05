@@ -9,6 +9,7 @@ import {
     feedbackLabels,
     feedbackMailUrl,
     feedbackReady,
+    feedbackRepositoryUrl,
     feedbackSubject,
     feedbackText,
     fitMessage,
@@ -34,14 +35,43 @@ test('parseFeedbackBlock keeps what is valid and asks for a note and subjects by
         repository: 'owner/my-guide',
         rating: true,
         topics: true,
+        githubStar: false,
     });
     assert.deepEqual(parseFeedbackBlock({ email: 'me@example.com', repository: 42, rating: false, topics: false }), {
         email: 'me@example.com',
         repository: '',
         rating: false,
         topics: false,
+        githubStar: false,
     });
     assert.equal(parseFeedbackBlock({ repository: 'owner/name' })?.email, '');
+});
+
+test('the link to the repository for a star is off by default, and needs a valid repository', () => {
+    const star = (/** @type {Record<string, unknown>} */ block) => parseFeedbackBlock(block)?.githubStar;
+    assert.equal(star({ repository: 'owner/name' }), false);
+    assert.equal(star({ repository: 'owner/name', githubStar: true }), true);
+    assert.equal(star({ email: 'me@example.com', repository: 'owner/name', githubStar: true }), true);
+    // only `true` turns it on
+    assert.equal(star({ repository: 'owner/name', githubStar: 'true' }), false);
+    assert.equal(star({ repository: 'owner/name', githubStar: 1 }), false);
+    assert.equal(star({ repository: 'owner/name', githubStar: false }), false);
+    // no repository, or one that is not `owner/name`: nowhere to send the reader
+    assert.equal(star({ email: 'me@example.com', githubStar: true }), false);
+    assert.equal(star({ email: 'me@example.com', repository: 'no-slash', githubStar: true }), false);
+    assert.equal(parseFeedbackBlock({ githubStar: true }), null);
+});
+
+test('the link for a star is the page of the repository on GitHub, and says where the star is given', () => {
+    assert.equal(feedbackRepositoryUrl('owner/my-guide'), 'https://github.com/owner/my-guide');
+    for (const labels of [fr, en]) {
+        // the star is given on GitHub, not by this site: the label of the link and the sentence both name it
+        assert.match(labels.githubStar, /GitHub/);
+        assert.match(labels.githubStarText, /GitHub/);
+        assert.ok(labels.githubStarTitle && labels.newTab);
+    }
+    assert.equal(fr.githubStar, 'Étoile sur GitHub');
+    assert.equal(en.githubStar, 'Star on GitHub');
 });
 
 test('labels are French for a French page, English for any other language', () => {

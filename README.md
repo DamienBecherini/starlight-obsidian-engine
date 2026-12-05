@@ -136,7 +136,8 @@ look, the subject) and writes a message. Everything is optional.
   "email": "feedback@example.com",        // a mail, from the reader's own mail program: private, no account
   "repository": "owner/my-vault",         // an issue of this GitHub repository: public, a GitHub account
   "rating": true,                         // ask for a note out of five (default: true)
-  "topics": true                          // ask what the opinion is about (default: true)
+  "topics": true,                         // ask what the opinion is about (default: true)
+  "githubStar": true                      // « Star on GitHub », a link to the repository in the card (default: false)
 }
 ```
 
@@ -145,6 +146,12 @@ nothing and stores nothing: the reader sees the text first, then sends it with t
 GitHub account, or copies it. The mail and the issue hold what the reader chose, and the title and address of the
 page only when the opinion is about that page. Labels are built in for French and English (other languages get
 English). The address is written in the pages of the site: use one made for this.
+
+With `"githubStar": true`, the card under every page gets a second row, « Was this site useful? A star on GitHub
+helps other readers find it. », and a link « Star on GitHub » that opens the page of `repository` in a new tab.
+The star is given on GitHub, with the reader's own account. It is a plain link: no script, no frame, no star count,
+and the reader's browser asks GitHub nothing until the reader follows it. Off by default (only `true` turns it
+on), and without effect without a valid `repository`.
 
 ### Optional Apache site rules (`site.config.json`)
 

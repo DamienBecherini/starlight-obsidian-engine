@@ -74,6 +74,18 @@ try {
     assert.match(html, /<aside class="site-feedback[^"]*"[^>]*aria-label="Votre avis compte"/);
     assert.match(html, /<dialog class="site-feedback-dialog[^"]*"[^>]*data-email="feedback@example\.com"[^>]*data-repository="example\/test-vault"/);
     assert.match(html, /data-feedback-send="mail"/);
+    // « Star on GitHub » (feedback.githubStar): in the card, one plain link to the page of the repository
+    /** @param {string} label */
+    const starLink = (label) =>
+        new RegExp(
+            '<aside class="site-feedback[^>]*>.*<div class="site-feedback__github[^"]*">.*' +
+                '<a class="site-feedback__button[^"]*" href="https://github\\.com/example/test-vault" target="_blank" rel="noopener noreferrer">' +
+                // the spaces between the label, the arrow and the hidden text are part of what is read
+                `${label} <span[^>]*aria-hidden="true"[^>]*>&#x2197;&#xFE0E;</span> <span class="sr-only[^"]*">[^<]+</span></a></div></aside>`,
+            's',
+        );
+    assert.match(html, starLink('Étoile sur GitHub'));
+    assert.doesNotMatch(html, /api\.github\.com|buttons\.github\.io/, 'the page asks GitHub nothing by itself');
     const termHtml = fs.readFileSync(path.join(distDir, 'glossary', 'term', 'index.html'), 'utf8');
     assert.doesNotMatch(termHtml, /data-lexicon-def="/, 'no tooltip on the entry page itself');
     // Default-locale pages keep default-locale links.
@@ -86,6 +98,7 @@ try {
     assert.match(enHtml, /<a[^>]*href="\/en\/glossary\/term#usage\/"/);
     assert.match(enHtml, /<a[^>]*href="\/00-index\/fr-only\/"[^>]*hreflang="fr"/);
     assert.doesNotMatch(enHtml, /href="\/glossary\/term/);
+    assert.match(enHtml, starLink('Star on GitHub'));
 
     // Indexing: seo.noindex covers glossary/** in every locale, frontmatter noindex: false wins on the EN entry.
     const robotsNoindex = /<meta name="robots" content="noindex, follow"/;
