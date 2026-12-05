@@ -1,6 +1,7 @@
 ---
 // Override Starlight: render the default <head>, add what Starlight does not emit (og:image,
-// author, JSON-LD), then inject the Mermaid enhancer.
+// author, JSON-LD), then inject the Mermaid enhancer, the footnote back-reference highlight and, when the
+// lexicon asks for them, the lexicon tooltips.
 import Default from '@astrojs/starlight/components/Head.astro';
 import MermaidEnhancer from './MermaidEnhancer.astro';
 import FootnoteBackrefHighlight from './FootnoteBackrefHighlight.astro';

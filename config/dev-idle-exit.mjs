@@ -8,8 +8,8 @@
 export const DEFAULT_IDLE_MINUTES = 60;
 
 /**
- * The delay asked by DEV_IDLE_EXIT_MINUTES: a positive number of minutes; `0`, `off`, `false` or `never` keep the
- * server running; anything else (unset, not a number, negative) gives the default.
+ * The delay asked by DEV_IDLE_EXIT_MINUTES: a positive number of minutes; `0`, `off`, `false`, `no` or `never` keep
+ * the server running; anything else (unset, not a number, negative) gives the default.
  * @param {string | undefined} value
  * @returns {number} Minutes, 0 for « never ».
  */
