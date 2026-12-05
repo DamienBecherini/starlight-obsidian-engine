@@ -77,9 +77,6 @@ export function formatWikiLinkDisplay(target, alias, titles) {
     return `[[${normalized}|${displayTitle}]]`;
 }
 
-/** @deprecated Use formatWikiLinkDisplay */
-export const formatWikiLinkWithPath = formatWikiLinkDisplay;
-
 /**
  * @param {string} markdown
  * @param {Map<string, string>} titles
