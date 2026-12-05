@@ -1,7 +1,7 @@
 ---
 /**
  * VerifiedBadge — displays editorial metadata from vault frontmatter:
- *   last_modified, last_verified, verified_by, verified_hitl
+ *   last_modified, last_verified, verified_by, verified_hitl (linked with verified_hitl_url), prices_valid_as_of
  *
  * Renders only when at least one field is present. Hidden on print.
  */
@@ -43,7 +43,7 @@ const verifiedHitl  = data?.verified_hitl;
 const verifiedHitlUrl = data?.verified_hitl_url;
 const pricesValidAs = data?.prices_valid_as_of;
 
-const hasAny = lastModified || lastVerified || verifiedBy || verifiedHitl;
+const hasAny = lastModified || lastVerified || verifiedBy || verifiedHitl || pricesValidAs;
 ---
 
 {hasAny && (
