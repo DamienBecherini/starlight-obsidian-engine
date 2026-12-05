@@ -223,42 +223,16 @@ export function loadVaultDeployEnv() {
 }
 
 /**
- * Copies files from vault's `public/` directory into engine's `public/` before build.
- * Returns the list of files copied so they can be cleaned up afterwards.
- * @returns {string[]} Absolute paths of copied files in engine public/.
+ * Builds the site into the vault's own output folder (`dist/<vault>/`).
+ *
+ * The files of the vault's `public/` folder are not copied here: the build itself publishes them, through the
+ * publish filter (config/vault-public.mjs). A copy made here would bypass that filter.
  */
-function copyVaultPublic() {
-    const vaultRoot = resolveVaultGitRoot();
-    const vaultPublic = path.join(vaultRoot, 'public');
-    const enginePublic = path.join(projectRoot, 'public');
-
-    if (!fs.existsSync(vaultPublic)) return [];
-
-    const entries = fs.readdirSync(vaultPublic, { withFileTypes: true });
-    /** @type {string[]} */
-    const copied = [];
-
-    for (const entry of entries) {
-        if (!entry.isFile()) continue;
-        const src = path.join(vaultPublic, entry.name);
-        const dest = path.join(enginePublic, entry.name);
-        fs.copyFileSync(src, dest);
-        copied.push(dest);
-    }
-
-    if (copied.length > 0) {
-        console.log(`📂 Vault public/ → engine public/ : ${copied.map((f) => path.basename(f)).join(', ')}`);
-    }
-
-    return copied;
-}
-
 export function runBuild() {
     const outDir = resolveAstroOutDir();
     console.log('\n🔨 Building static site…');
     console.log(`   Output: ${outDir}`);
 
-    const copiedFiles = copyVaultPublic();
     const stagedSplash = stageVaultSplashMdx();
 
     try {
@@ -277,12 +251,6 @@ export function runBuild() {
             process.exit(build.status ?? 1);
         }
     } finally {
-        for (const f of copiedFiles) {
-            try { fs.unlinkSync(f); } catch { /* ignore */ }
-        }
-        if (copiedFiles.length > 0) {
-            console.log(`🧹 Cleaned vault assets from engine public/`);
-        }
         cleanupStagedSplashMdx(stagedSplash);
     }
 }
@@ -293,14 +261,6 @@ export function runBuild() {
  */
 export function prepareDeployConfig() {
     const vaultRoot = loadVaultDeployEnv();
-    return deployConfigFromEnv(vaultRoot);
-}
-
-/**
- * @deprecated Use deployConfigFromEnv
- * @param {string} vaultRoot
- */
-export function sftpConfigFromEnv(vaultRoot) {
     return deployConfigFromEnv(vaultRoot);
 }
 
@@ -601,6 +561,7 @@ async function uploadDistSftpFull(config, distDir, mirror, askConfirm) {
     const normalizedRemote = config.remotePath.replace(/\/+$/, '');
     const mirrorActive = mirror && Boolean(normalizedRemote);
     const localFiles = listLocalFiles(distDir);
+    const protect = new Set(config.protect ?? []);
     const sftp = new SftpClient();
     const connectOptions = sftpConnectOptions(config);
 
@@ -609,7 +570,7 @@ async function uploadDistSftpFull(config, distDir, mirror, askConfirm) {
 
         if (askConfirm || mirrorActive) {
             const remoteFiles = normalizedRemote
-                ? await listRemoteFilesSftp(sftp, normalizedRemote)
+                ? await listRemoteFilesSftp(sftp, normalizedRemote, protect)
                 : new Set();
             const created = [...localFiles].filter((f) => !remoteFiles.has(f));
             const overwritten = localFiles.size - created.length;
@@ -618,6 +579,7 @@ async function uploadDistSftpFull(config, distDir, mirror, askConfirm) {
                 : [];
 
             console.log(`\nTarget: sftp://${config.host}:${config.port}${config.remotePath}`);
+            if (protect.size) console.log(`Protected (never touched): ${[...protect].join(', ')}, dotfiles`);
             printPreview(created, overwritten, deletions, mirrorActive);
 
             if (askConfirm) {
@@ -651,7 +613,7 @@ async function uploadDistSftpFull(config, distDir, mirror, askConfirm) {
 
         if (mirrorActive) {
             console.log('\n🧹 Mirror: removing remote files not present locally…');
-            await mirrorRemoteSftp(sftp, normalizedRemote, localFiles);
+            await mirrorRemoteSftp(sftp, normalizedRemote, localFiles, protect);
             console.log('✅ Mirror complete.');
         } else if (!mirror) {
             console.log('ℹ️  Mirror disabled (--no-mirror): remote-only files were kept.');
@@ -766,9 +728,10 @@ async function uploadDistSftp(config, distDir, mirror, askConfirm, incremental) 
  * Recursively lists remote files (relative POSIX paths), skipping dotfiles/dirs.
  * @param {SftpClient} sftp
  * @param {string} remoteRoot Normalized remote path (no trailing slash).
+ * @param {Set<string>} protect Top-level names to skip.
  * @returns {Promise<Set<string>>}
  */
-async function listRemoteFilesSftp(sftp, remoteRoot) {
+async function listRemoteFilesSftp(sftp, remoteRoot, protect) {
     /** @type {Set<string>} */
     const files = new Set();
     if (!(await sftp.exists(remoteRoot))) return files;
@@ -776,6 +739,7 @@ async function listRemoteFilesSftp(sftp, remoteRoot) {
     const walk = async (dir, rel) => {
         for (const entry of await sftp.list(dir)) {
             if (isHidden(entry.name)) continue;
+            if (rel === '' && protect.has(entry.name)) continue;
             const remotePath = `${dir}/${entry.name}`;
             const relPath = rel ? `${rel}/${entry.name}` : entry.name;
             if (entry.type === 'd') await walk(remotePath, relPath);
@@ -787,16 +751,20 @@ async function listRemoteFilesSftp(sftp, remoteRoot) {
 }
 
 /**
- * @param {SftpClient} sftp
+ * Deletes the remote files that are not in the local build, then the folders left empty. Dotfiles and the
+ * protected top-level entries (DEPLOY_PROTECT) are left alone, as over FTPS.
+ * @param {Pick<SftpClient, 'list' | 'delete' | 'rmdir'>} sftp
  * @param {string} remoteRoot
  * @param {Set<string>} localFiles
+ * @param {Set<string>} protect Top-level names never deleted.
  */
-async function mirrorRemoteSftp(sftp, remoteRoot, localFiles) {
+export async function mirrorRemoteSftp(sftp, remoteRoot, localFiles, protect) {
     /** @param {string} remoteDir @param {string} rel */
     const walk = async (remoteDir, rel) => {
         const entries = await sftp.list(remoteDir);
         for (const entry of entries) {
             if (isHidden(entry.name)) continue;
+            if (rel === '' && protect.has(entry.name)) continue;
             const remotePath = `${remoteDir}/${entry.name}`;
             const relPath = rel ? `${rel}/${entry.name}` : entry.name;
             if (entry.type === 'd') {

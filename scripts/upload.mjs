@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * Remote upload only (FTPS/SFTP) — no git, no build.
- * Uploads the existing engine dist/ using deploy credentials from the vault .env.
+ * Uploads the existing build of the vault (dist/<vault>/) using deploy credentials from the vault .env.
  *
  * Options:
  *   --full (or `full` after npm `--`)  full remote scan + upload all + mirror (legacy)
