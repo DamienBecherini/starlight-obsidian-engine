@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * Uploads the Apache site rules (site.config.json → `apache`: HTTPS redirect, 404 page) as the
+ * Uploads the Apache site rules (site.config.json → `apache`: HTTPS redirect, 404 pages, HSTS…) as the
  * site-root `.htaccess`, for a public site. Deploy never uploads dotfiles, so this is how the
  * rules reach the server. A Basic Auth site uses `auth:install` instead (it prepends the same
  * rules), so this script refuses to run when AUTH_* is set: it would drop the password protection.

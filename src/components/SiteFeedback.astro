@@ -7,9 +7,12 @@
  * the writing, outdated content, the look…), a message; everything is optional. The site sends nothing: the reader
  * sees the text, then sends it with their own mail program (no account) or as an issue of the site's repository
  * (public, a GitHub account), or copies it. The text and the links are built by src/lib/feedback.mjs.
+ *
+ * With feedback.githubStar, the card has a second row: a plain link to the page of the repository on GitHub, where
+ * the reader can give it a star. No script, no frame, no request to GitHub: the star is given there, not here.
  */
 import { loadSiteConfig } from '../../config/site.mjs';
-import { FEEDBACK_TOPICS, feedbackLabels } from '../lib/feedback.mjs';
+import { FEEDBACK_TOPICS, feedbackLabels, feedbackRepositoryUrl } from '../lib/feedback.mjs';
 
 const site = loadSiteConfig();
 const feedback = site.feedback ?? null;
@@ -32,6 +35,22 @@ const topics = FEEDBACK_TOPICS as (keyof typeof L.topics)[];
       <p>{L.cardText}</p>
     </div>
     <button type="button" class="site-feedback__button site-feedback__button--primary" data-feedback-open>{L.open}</button>
+    {feedback.githubStar && (
+      <div class="site-feedback__github">
+        <svg class="site-feedback__icon" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false">
+          <path d="M12 3.2l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17.2l-5.4 2.9 1-6.1L3.2 9.7l6.1-.9z" />
+        </svg>
+        <div class="site-feedback__text">
+          <p class="site-feedback__title">{L.githubStarTitle}</p>
+          <p>{L.githubStarText}</p>
+        </div>
+        {/* One line: the space before the hidden text is kept. The arrow stays with the last word (no-break
+            space) and is text, not a coloured emoji (U+FE0E). */}
+        <a class="site-feedback__button" href={feedbackRepositoryUrl(feedback.repository)} target="_blank" rel="noopener noreferrer">
+          {L.githubStar}&nbsp;<span aria-hidden="true">&#x2197;&#xFE0E;</span> <span class="sr-only">{L.newTab}</span>
+        </a>
+      </div>
+    )}
   </aside>
 
   <dialog
@@ -103,7 +122,7 @@ const topics = FEEDBACK_TOPICS as (keyof typeof L.topics)[];
             target="_blank"
             rel="noopener noreferrer"
             aria-disabled="true"
-          >{L.github} ↗</a>
+          >{L.github}&nbsp;<span aria-hidden="true">&#x2197;&#xFE0E;</span> <span class="sr-only">{L.newTab}</span></a>
           <p class="site-feedback__muted">{L.githubHelp}</p>
         </div>
       )}
@@ -250,6 +269,18 @@ const topics = FEEDBACK_TOPICS as (keyof typeof L.topics)[];
             color: var(--sl-color-white);
         }
 
+        /* « Star on GitHub »: a second row of the card, built like the first. Not `__star`: that class is a star of
+           the note out of five, in the window. */
+        .site-feedback__github {
+            display: flex;
+            flex: 1 1 100%;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.75rem 1rem;
+            padding-top: 0.9rem;
+            border-top: 1px solid var(--sl-color-gray-5);
+        }
+
         .site-feedback__button {
             display: inline-block;
             font: inherit;
@@ -268,6 +299,10 @@ const topics = FEEDBACK_TOPICS as (keyof typeof L.topics)[];
             border-color: var(--sl-color-text-accent);
             background: var(--sl-color-text-accent);
             color: var(--sl-color-black);
+        }
+        .site-feedback__github .site-feedback__button:hover {
+            border-color: var(--sl-color-text-accent);
+            color: var(--sl-color-text-accent);
         }
         .site-feedback__button:disabled,
         .site-feedback__button[aria-disabled='true'] {

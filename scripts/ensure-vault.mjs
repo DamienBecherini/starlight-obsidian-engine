@@ -2,7 +2,7 @@
 /**
  * Checks that the vault is reachable before dev/build.
  * Docs are loaded from the vault via content.config.ts (glob loader).
- * MDX splash paths are bridged by config/vite/vault-docs-redirect.mjs — no junction.
+ * MDX splash pages are staged by config/stage-splash-mdx.mjs — no junction.
  */
 import fs from 'node:fs';
 import { resolveVaultPath } from '../config/vault.mjs';

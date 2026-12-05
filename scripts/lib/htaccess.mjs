@@ -1,6 +1,7 @@
 // @ts-check
 /**
- * Apache `.htaccess` site rules from site.config.json → `apache` (HTTPS redirect, 404 pages, HSTS, directory listing).
+ * Apache `.htaccess` site rules from site.config.json → `apache` (HTTPS redirect, 404 pages, HSTS, directory listing,
+ * merged slashes, redirects of moved pages).
  * Deploy never uploads dotfiles, so these rules reach the server through `auth:install`
  * (prepended to the Basic Auth rules), `auth:remove` (uploaded alone) or `htaccess:install`.
  */

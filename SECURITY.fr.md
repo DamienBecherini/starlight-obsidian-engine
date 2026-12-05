@@ -18,12 +18,12 @@ pas couvert.
 | Quelqu'un se fait passer pour le serveur SFTP et reçoit le mot de passe | Avec `DEPLOY_HOST_FINGERPRINT`, un serveur qui présente une autre clé SSH est refusé avant l'envoi de tout identifiant ; sans elle, l'empreinte est affichée pour que vous puissiez l'épingler | [`scripts/lib/sftp-host-key.mjs`](scripts/lib/sftp-host-key.mjs) |
 | Un manifeste distant trafiqué fait supprimer des fichiers hors du dossier du site | Un chemin du manifeste absolu, ou contenant `..`, `\` ou un caractère de contrôle, n'est jamais supprimé | [`scripts/lib/deploy-manifest.mjs`](scripts/lib/deploy-manifest.mjs), `isSafeManifestPath` |
 | Le miroir supprime des fichiers gérés par l'hébergeur | Les fichiers cachés (`.htaccess`, `.well-known`…) et les entrées de `DEPLOY_PROTECT` (par défaut `cgi-bin`) ne sont jamais touchés ; en SFTP, le miroir refuse la racine du serveur | [`scripts/lib/deploy-paths.mjs`](scripts/lib/deploy-paths.mjs), `isProtectedRel` |
-| Un message de commit ou un argument exécuté par un shell | `npm` est lancé avec une liste d'arguments, sans shell ; git de même | [`scripts/lib/npm-spawn.mjs`](scripts/lib/npm-spawn.mjs), [`scripts/publish.mjs`](scripts/publish.mjs) |
+| Un message de commit ou un argument exécuté par un shell | `npm` est lancé avec une liste d'arguments, sans shell (sous Windows hors de `npm run` : par cmd.exe, et un argument qu'il pourrait interpréter est refusé) ; git de même | [`scripts/lib/npm-spawn.mjs`](scripts/lib/npm-spawn.mjs), [`scripts/publish.mjs`](scripts/publish.mjs) |
 | Le mot de passe de la Basic Auth envoyé en clair | Avec `forceHttps`, les identifiants ne sont demandés qu'en HTTPS, après la redirection | [`scripts/lib/auth.mjs`](scripts/lib/auth.mjs) |
 | `.htpasswd` téléchargé depuis le site | C'est un fichier caché, et le `.htaccess` généré interdit tout fichier `^\.ht` | [`scripts/lib/auth.mjs`](scripts/lib/auth.mjs) |
 | Le mot de passe de la Basic Auth laissé sur le disque | `.htpasswd` et `.htaccess` sont envoyés depuis la mémoire | [`scripts/lib/auth.mjs`](scripts/lib/auth.mjs) |
 | Un `.htaccess` public qui retire le mot de passe sans prévenir | `htaccess:install` refuse de s'exécuter tant que `AUTH_*` est défini | [`scripts/htaccess-install.mjs`](scripts/htaccess-install.mjs) |
-| Un titre ou une description de page qui sort du bloc JSON-LD | `<` est échappé en `<` | [`config/seo.mjs`](config/seo.mjs) |
+| Un titre ou une description de page qui sort du bloc JSON-LD | `<` est échappé en `\u003c` | [`config/seo.mjs`](config/seo.mjs) |
 | Une définition du lexique qui contient du HTML | L'infobulle l'écrit avec `textContent`, jamais comme du HTML | [`src/components/LexiconTooltips.astro`](src/components/LexiconTooltips.astro) |
 | Une dépendance ou une action de CI compromise | `npm ci --ignore-scripts` dans le CI, `GITHUB_TOKEN` en lecture seule, actions épinglées par SHA, Dependabot chaque semaine | [`.github/`](.github/) |
 

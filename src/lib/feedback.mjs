@@ -1,7 +1,8 @@
 // @ts-check
 // What a reader's opinion becomes: the text shown before it is sent, a prefilled GitHub issue, a prefilled mail.
-// Pure functions, used by the page (src/components/SiteFeedback.astro) and by the tests. The site sends nothing:
-// the reader does, with their own mail program or their own GitHub account.
+// Also the address of the repository's page, for a star. Pure functions, used by the page
+// (src/components/SiteFeedback.astro) and by the tests. The site sends nothing: the reader does, with their own
+// mail program or their own GitHub account.
 
 /**
  * @typedef {Object} FeedbackAnswer
@@ -31,6 +32,10 @@ const LABELS = {
         cardTitle: 'Votre avis compte',
         cardText: 'Une note, une remarque sur le fond ou la forme, une page dépassée : dites-le en une minute.',
         open: 'Donner mon avis',
+        githubStarTitle: 'Ce site vous a été utile ?',
+        githubStarText: "Une étoile sur GitHub aide d'autres lecteurs à le trouver.",
+        githubStar: 'Mettre une étoile sur GitHub',
+        newTab: "(s'ouvre dans un nouvel onglet)",
         intro: "Tout est facultatif : une seule réponse suffit. Ce site n'envoie rien : c'est vous qui envoyez, par le moyen de votre choix.",
         rating: 'Votre note',
         ratingOf: (/** @type {number} */ n) => `${n} sur 5`,
@@ -74,6 +79,10 @@ const LABELS = {
         cardTitle: 'Your opinion matters',
         cardText: 'A note, a remark on the content or the form, an outdated page: say it in a minute.',
         open: 'Give my opinion',
+        githubStarTitle: 'Was this site useful?',
+        githubStarText: 'A star on GitHub helps other readers find it.',
+        githubStar: 'Star on GitHub',
+        newTab: '(opens in a new tab)',
         intro: 'Everything is optional: one answer is enough. This site sends nothing: you send it, the way you choose.',
         rating: 'Your note',
         ratingOf: (/** @type {number} */ n) => `${n} out of 5`,
@@ -189,6 +198,14 @@ export function fitMessage(message, build, max) {
         else high = middle - 1;
     }
     return { url: shortened(low), cut: true };
+}
+
+/**
+ * The page of the GitHub repository, where a reader gives it a star: a plain address, the site asks GitHub nothing.
+ * @param {string} repository `owner/name`
+ */
+export function feedbackRepositoryUrl(repository) {
+    return `https://github.com/${repository}`;
 }
 
 /**

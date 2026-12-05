@@ -29,8 +29,8 @@ repositories**: edit your notes in Obsidian, let the engine publish them.
 **In production:** this engine publishes the guide
 [Zero to Hero: On-Premise AI](https://ia-on-prem.damien.becherini.fr)
 ([vault repository](https://github.com/DamienBecherini/ia-on-prem-vault)), about 280 notes in French and English.
-236 unit tests (`node --test`) plus a smoke build run on every push and pull request; a weekly workflow builds the
-real public vaults to catch loader regressions; deploys are incremental over FTPS or SFTP.
+More than 250 unit tests (`node --test`) plus a smoke build run on every push and pull request; a weekly workflow builds the
+real public vault to catch loader regressions; deploys are incremental over FTPS or SFTP.
 
 ## Why?
 
@@ -65,7 +65,7 @@ A junction (`src/content/docs → vault`) is **optional**: create one with `npm 
 want IDE path resolution (Vite `preserveSymlinks`) for `.mdx` imports inside the vault. It is never
 required for `dev`, `build`, or `publish`.
 
-**Requires Node.js 22+** (CI runs Node 24). Uses `node:test` (built-in test runner) and `parseEnv` from `node:util`.
+**Requires Node.js 24+** (the version CI runs). Uses `node:test` (built-in test runner).
 
 ## Quick start
 
@@ -136,7 +136,8 @@ look, the subject) and writes a message. Everything is optional.
   "email": "feedback@example.com",        // a mail, from the reader's own mail program: private, no account
   "repository": "owner/my-vault",         // an issue of this GitHub repository: public, a GitHub account
   "rating": true,                         // ask for a note out of five (default: true)
-  "topics": true                          // ask what the opinion is about (default: true)
+  "topics": true,                         // ask what the opinion is about (default: true)
+  "githubStar": true                      // « Star on GitHub », a link to the repository in the card (default: false)
 }
 ```
 
@@ -145,6 +146,12 @@ nothing and stores nothing: the reader sees the text first, then sends it with t
 GitHub account, or copies it. The mail and the issue hold what the reader chose, and the title and address of the
 page only when the opinion is about that page. Labels are built in for French and English (other languages get
 English). The address is written in the pages of the site: use one made for this.
+
+With `"githubStar": true`, the card under every page gets a second row, « Was this site useful? A star on GitHub
+helps other readers find it. », and a link « Star on GitHub » that opens the page of `repository` in a new tab.
+The star is given on GitHub, with the reader's own account. It is a plain link: no script, no frame, no star count,
+and the reader's browser asks GitHub nothing until the reader follows it. Off by default (only `true` turns it
+on), and without effect without a valid `repository`.
 
 ### Optional Apache site rules (`site.config.json`)
 
@@ -193,7 +200,7 @@ these files. Restart `npm run dev` after adding one.
   `Sitemap: <url>/sitemap-index.xml` when `url` is set. Do not ship a `robots.txt` in the vault `public/`.
 - **JSON-LD** — every page carries one `<script type="application/ld+json">`: a `WebSite` on the splash/home
   page, an `Article` elsewhere (headline, description, `inLanguage`, canonical `url`, `dateModified` from
-  frontmatter `last_modified`, `author` from `editorial.hitl`, `isPartOf` the site). `<` is escaped as `<`.
+  frontmatter `last_modified`, `author` from `editorial.hitl`, `isPartOf` the site). `<` is escaped as `\u003c`.
 - **Titles** — a leading emoji in a page title is kept in the H1 and the sidebar but stripped from `<title>`,
   `og:title` and `twitter:title` (Starlight route middleware `src/starlight-route-data.mjs`), so search results
   spend their width on words.
@@ -303,7 +310,7 @@ for `fr*` pages, English for every other language. The box stays visible in prin
 
 At `predev` / `prebuild`, the engine builds `src/generated/link-graph.json` (gitignored) from explicit
 wiki-links and internal markdown links `](/path/)` in **published** vault pages. The right sidebar shows
-**Incoming references** on every page; lexicon entries (`lexicon.entryTag`) use **Pages that mention this term**
+**Incoming links** on every page; lexicon entries (the pages under `lexicon.directory`) use **Pages that mention this term**
 with grouping by top-level folder. Hub and generated index pages from `site.config.json` → `lexicon` are
 excluded from the panel.
 
@@ -375,7 +382,7 @@ parsing, robots.txt, JSON-LD and title emoji stripping, noindex patterns and sit
 checks `robots.txt`, the JSON-LD block, a single `twitter:card` and the emoji-free `<title>`.
 
 **Not covered (by design):** real FTPS/SFTP transfers, interactive `publish.mjs` git prompts,
-browser-side Mermaid enhancer. CI runs `npm test` and `npm run test:build` on push/PR
+browser-side Mermaid enhancer. CI runs the lint, the type check, `npm test`, `npm run test:build` and a duplication check on push/PR
 (`.github/workflows/ci.yml`).
 
 ## Publishing
@@ -519,7 +526,9 @@ After `npm run build`, the engine hashes every file in `dist/` and compares it t
 
 - **Upload** only new or changed files (no remote FTP listing — preview is instant).
 - **Delete** remote files that are no longer in `dist/` (obsolete `_astro` bundles, old Pagefind fragments, etc.).
-- **Update both manifests** after each file uploaded or deleted (safe to resume if FTPS drops mid-transfer).
+- **Update both manifests**: the local one during the transfer (every 20 files over SFTP, after each folder or
+  batch of 45 files over FTPS), the remote one at the end of the uploads and of the deletes (safe to resume if
+  FTPS drops mid-transfer).
 
 First deploy on a target uploads everything and creates both manifests. If you change `DEPLOY_HOST` or
 `DEPLOY_REMOTE_PATH`, the manifest is reset automatically for the new target.
@@ -731,11 +740,12 @@ $env:ANALYZE="true"; npm run build; Remove-Item Env:\ANALYZE
 ```
 config/               engine config (vault resolution, site config loader, integrations, markdown, Starlight)
 scripts/              vault linking, pre-dev/build checks, publish (FTPS/SFTP)
-src/pages/            robots.txt endpoint
+src/pages/            robots.txt endpoint, localized 404 pages
 src/starlight-route-data.mjs  Starlight route middleware (emoji-free <title>)
 src/components/       Head, Footer, MarkdownContent, PageSidebar, SocialIcons overrides; MermaidEnhancer, PageBacklinks,
-                      VerifiedBadge, LexiconTooltips, PrerequisitesBox, SiteFooterNote, SiteFeedback
-src/lib/              browser-safe helpers: backlinks panel, readers' feedback (text, mail and issue links)
+                      VerifiedBadge, LexiconTooltips, PrerequisitesBox, SiteFooterNote, SiteFeedback,
+                      FootnoteBackrefHighlight
+src/lib/              browser-safe helpers: backlinks panel, readers' feedback (text, mail, issue and repository links)
 src/styles/           Mermaid, KaTeX, backlinks, footnotes, external-links Starlight overrides
 src/generated/        link-graph.json (gitignored; rebuilt at predev/prebuild)
 src/content.config.ts content collection (compositeLoader: docsLoader + vault glob, junction-aware)
