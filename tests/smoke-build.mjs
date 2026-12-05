@@ -80,8 +80,8 @@ try {
         new RegExp(
             '<aside class="site-feedback[^>]*>.*<div class="site-feedback__github[^"]*">.*' +
                 '<a class="site-feedback__button[^"]*" href="https://github\\.com/example/test-vault" target="_blank" rel="noopener noreferrer">' +
-                // the spaces between the label, the arrow and the hidden text are part of what is read
-                `${label} <span[^>]*aria-hidden="true"[^>]*>&#x2197;&#xFE0E;</span> <span class="sr-only[^"]*">[^<]+</span></a></div></aside>`,
+                // the arrow stays with the label; the space before the hidden text is part of what is read
+                `${label}&nbsp;<span[^>]*aria-hidden="true"[^>]*>&#x2197;&#xFE0E;</span> <span class="sr-only[^"]*">[^<]+</span></a></div></aside>`,
             's',
         );
     assert.match(html, starLink('Étoile sur GitHub'));
