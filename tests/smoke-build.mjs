@@ -84,7 +84,7 @@ try {
                 `${label}&nbsp;<span[^>]*aria-hidden="true"[^>]*>&#x2197;&#xFE0E;</span> <span class="sr-only[^"]*">[^<]+</span></a></div></aside>`,
             's',
         );
-    assert.match(html, starLink('Étoile sur GitHub'));
+    assert.match(html, starLink('Mettre une étoile sur GitHub'));
     assert.doesNotMatch(html, /api\.github\.com|buttons\.github\.io/, 'the page asks GitHub nothing by itself');
     const termHtml = fs.readFileSync(path.join(distDir, 'glossary', 'term', 'index.html'), 'utf8');
     assert.doesNotMatch(termHtml, /data-lexicon-def="/, 'no tooltip on the entry page itself');

@@ -34,7 +34,7 @@ const LABELS = {
         open: 'Donner mon avis',
         githubStarTitle: 'Ce site vous a été utile ?',
         githubStarText: "Une étoile sur GitHub aide d'autres lecteurs à le trouver.",
-        githubStar: 'Étoile sur GitHub',
+        githubStar: 'Mettre une étoile sur GitHub',
         newTab: "(s'ouvre dans un nouvel onglet)",
         intro: "Tout est facultatif : une seule réponse suffit. Ce site n'envoie rien : c'est vous qui envoyez, par le moyen de votre choix.",
         rating: 'Votre note',

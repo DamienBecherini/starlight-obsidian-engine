@@ -70,7 +70,7 @@ test('the link for a star is the page of the repository on GitHub, and says wher
         assert.match(labels.githubStarText, /GitHub/);
         assert.ok(labels.githubStarTitle && labels.newTab);
     }
-    assert.equal(fr.githubStar, 'Étoile sur GitHub');
+    assert.equal(fr.githubStar, 'Mettre une étoile sur GitHub');
     assert.equal(en.githubStar, 'Star on GitHub');
 });
 
