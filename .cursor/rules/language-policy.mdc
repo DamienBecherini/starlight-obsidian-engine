@@ -9,6 +9,11 @@ alwaysApply: true
 
 Write all engine source code, inline comments, scripts, tests, agent skills, Cursor rules, plans, and repository documentation in **English**.
 
+Two exceptions, both on purpose:
+
+- GitHub Actions workflows (`.github/workflows/*.yml`) keep their **French** step names and comments.
+- The documentation has a French mirror (`README.fr.md`, `SECURITY.fr.md`): a change to the English page goes into the French one in the same commit.
+
 ## Vault note content (fiches)
 
 Mounted vault pages (`src/content/docs/**/*.md`, `src/content/docs/**/*.mdx`, or the external vault path) may use **any language** configured in the vault and implied by note location — for example French at the vault root and English under `en/`, as defined in `site.config.json` locales and folder layout.

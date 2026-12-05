@@ -32,7 +32,8 @@ const defaultLocales = {
 /**
  * @typedef {Object} Editorial
  * @property {EditorialHitl} [hitl]
- * @property {string} [defaultAgent]
+ * @property {string} [defaultAgent] Not read by the engine: a key for the vault's own tooling (the agent it writes
+ * in `verified_by`). The badge shows the `verified_by` of each page.
  */
 
 /**

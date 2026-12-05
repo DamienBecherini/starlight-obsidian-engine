@@ -14,6 +14,7 @@ Agent and maintainer plans for [`starlight-obsidian-engine`](../../). Written in
 | [2026_06_03_00-05_main_devex-link-graph-audit-sftp.plan.md](2026_06_03_00-05_main_devex-link-graph-audit-sftp.plan.md) | Dev HMR link graph, SFTP checkpoints, smart audit | Delivered |
 | [2026_06_03_19-36_main_backlinks-ux-voir-aussi.plan.md](2026_06_03_19-36_main_backlinks-ux-voir-aussi.plan.md) | Backlinks UX: mobile list, section labels, Voir aussi dedup | Delivered |
 | [2026_06_03_20-16_main_starlight-sidebar-virtual-imports.plan.md](2026_06_03_20-16_main_starlight-sidebar-virtual-imports.plan.md) | Starlight sidebar virtual imports and UI override skills | Delivered |
+| [2026_06_05_14-30_feature__multi-vault_ram-tmpfs-build-output.plan.md](2026_06_05_14-30_feature__multi-vault_ram-tmpfs-build-output.plan.md) | RAM / tmpfs build output | Backlog |
 
 ## Related vault plans
 
