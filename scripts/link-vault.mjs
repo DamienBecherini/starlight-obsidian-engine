@@ -1,15 +1,16 @@
 // @ts-check
 /**
  * Creates a junction (Windows) or a symlink (Unix): src/content/docs → active vault.
- * Target comes from resolveVaultPath() (VAULT_PATH, --vault flag, or registry).
+ * Target comes from VAULT_PATH (.env, or the registry through the --vault flag): without it there is nothing to
+ * link to, since the fallback of resolveVaultPath() is the link itself.
  * Usage: npm run link:vault
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { projectRoot, resolveVaultPath } from '../config/vault.mjs';
+import { envVaultPath, projectRoot } from '../config/vault.mjs';
 
 const linkPath = path.join(projectRoot, 'src/content/docs');
-const targetPath = resolveVaultPath();
+const targetPath = envVaultPath();
 
 if (!targetPath) {
     console.error('❌ VAULT_PATH is not defined.');

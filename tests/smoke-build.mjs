@@ -124,6 +124,11 @@ try {
         'User-agent: *\nAllow: /\n\nSitemap: https://docs.example.com/sitemap-index.xml\n',
     );
 
+    // The excluded notes exist in the fixture (drafts/draft.md is tracked despite the vault's .gitignore that
+    // names its folder): without them, the check below would prove nothing.
+    for (const excluded of ['_private/secret.md', 'drafts/draft.md']) {
+        assert.ok(fs.existsSync(path.join(fixtureVault, excluded)), `the fixture holds ${excluded}`);
+    }
     const distPaths = listRelativePaths(distDir);
     const forbidden = distPaths.filter(
         (p) =>

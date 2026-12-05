@@ -17,7 +17,6 @@ export default [
             'tests/fixtures/**',
             'src/generated/**',
             'src/content/docs/**',
-            'concat_code.cjs',
             '**/*.ts',
         ],
     },

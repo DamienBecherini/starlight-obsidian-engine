@@ -345,7 +345,7 @@ tourner.
 | `npm run dev` | Serveur de développement (utilise le repli `VAULT_PATH`) |
 | `npm run dev:<nom>` | Serveur de développement pour un vault déclaré (ex. `dev:ia-on-prem`, `dev:craft`) |
 | `npx astro dev stop` | Arrête un serveur de développement resté en marche |
-| `npm run build` | Build statique (`dist/`) |
+| `npm run build` | Build statique, dans le dossier propre au vault (`dist/<vault>/`) |
 | `npm run preview` | Aperçu du build |
 | `npm run link:vault` | (Re)crée la jonction `src/content/docs` → `VAULT_PATH` (facultative, navigation dans l'éditeur seulement) |
 | `npm run lexicon:index` | Régénère l'index du lexique du vault (`lexicon.indexPage`) à partir du frontmatter des entrées |
@@ -356,12 +356,20 @@ tourner.
 | `npm run publish:<nom>` | Publication complète d'un vault déclaré (ex. `publish:ia-on-prem`, `publish:craft`) |
 | `npm run deploy` | Build + envoi, sans git (utilise le repli `VAULT_PATH`) |
 | `npm run deploy:<nom>` | Build + déploiement d'un vault déclaré (ex. `deploy:ia-on-prem`, `deploy:craft`) |
-| `npm run upload` | Envoi seul (`dist/` existant, sans git ni build) |
+| `npm run upload` | Envoi seul (`dist/<vault>/` existant, sans git ni build) |
 | `npm run auth:install` | Protège le site en ligne par Basic Auth Apache (voir [Site privé](#site-privé-basic-auth)) |
 | `npm run auth:remove` | Retire la Basic Auth (le site redevient public ; les règles `apache` du site sont conservées) |
 | `npm run htaccess:install` | Envoie les règles `apache` du site dans le `.htaccess` (site public ; voir [Règles Apache](#règles-apache-facultatives-siteconfigjson)) |
 | `npm test` | Tests unitaires (manifeste de déploiement, gitignore, graphe de liens, lexique, auth, options de ligne de commande) |
 | `npm run test:build` | Build de vérification sur `tests/fixtures/minimal-vault/` |
+| `npm run test:build:local` | Le même build de vérification sans l'index de recherche Pagefind (pour une machine qui bloque son binaire) |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | Vérification des types (`astro check`) |
+| `npm run duplication` | Détection du code copié-collé (jscpd) |
+
+Chaque vault se construit dans son propre dossier, `dist/<vault>/` : le nom du vault dans le registre, ou le nom
+de son dossier sans `-vault` (`ASTRO_OUT_DIR` le remplace). `build`, `deploy` et `upload` utilisent tous ce
+dossier : construire un vault n'écrase jamais, et ne publie jamais, le build d'un autre.
 
 Toutes les commandes `publish`, `deploy` et `upload` acceptent aussi directement l'option `--vault=<nom>` :
 
@@ -416,7 +424,7 @@ npm run publish
   └─ envoi FTPS/SFTP incrémental (`.deploy-manifest.json` local et distant)
 
 npm run deploy  →  vérification de la config → build → envoi incrémental (manifeste synchronisé)
-npm run upload  →  vérification de la config → envoi incrémental (dist/ doit déjà exister ; lancez le build avant)
+npm run upload  →  vérification de la config → envoi incrémental (dist/<vault>/ doit déjà exister ; lancez le build avant)
 npm run audit:links  →  liens non résolus (code 1 seulement sur l'inattendu ; --strict pour une tolérance zéro)
 ```
 
@@ -448,6 +456,8 @@ DEPLOY_USER=votre-utilisateur
 DEPLOY_PASSWORD=votre-mot-de-passe
 # SFTP seulement : clé privée au lieu du mot de passe
 # DEPLOY_PRIVATE_KEY_PATH=id_ed25519
+# SFTP seulement : phrase secrète de cette clé privée, si elle en a une
+# DEPLOY_PASSPHRASE=votre-phrase-secrete
 # SFTP seulement : clé SSH attendue du serveur (ssh-keygen -lf, ou affichée au premier déploiement) ; une autre est refusée
 # DEPLOY_HOST_FINGERPRINT=SHA256:...
 
@@ -485,9 +495,10 @@ intermédiaire ne casse plus rien. `DEPLOY_FTPS_INSECURE=true` coupe toute véri
 ne porte pas le nom de l'hôte. En cas d'échec, le message donne la vraie cause : nom de l'hôte absent du certificat,
 chaîne impossible à compléter (et pourquoi), certificat expiré ou pas encore valide, certificat autosigné.
 
-**Entrées protégées.** À la racine du site FTPS, les entrées gérées par le serveur ne sont jamais envoyées ni
-supprimées par le miroir : tous les fichiers cachés (`.htaccess`, `.well-known`, `.ftpquota`) plus une liste
-configurable (`DEPLOY_PROTECT`, par défaut `cgi-bin`).
+**Entrées protégées.** À la racine du site, en FTPS comme en SFTP, les entrées gérées par le serveur sont
+laissées en place : les fichiers cachés (`.htaccess`, `.well-known`, `.ftpquota`) ne sont jamais envoyés ni
+supprimés, et les entrées de premier niveau d'une liste configurable (`DEPLOY_PROTECT`, par défaut `cgi-bin`)
+ne sont jamais supprimées.
 
 ### Commandes
 
@@ -495,7 +506,7 @@ configurable (`DEPLOY_PROTECT`, par défaut `cgi-bin`).
 |----------|-----|-------|-------|------------|
 | `npm run publish` | oui (interactif ou par options) | oui | oui | Flux complet : sauvegarde + mise en ligne |
 | `npm run deploy` | non | oui | oui | Reconstruire et envoyer après des modifications locales |
-| `npm run upload` | non | non | oui | Envoyer un `dist/` existant seulement |
+| `npm run upload` | non | non | oui | Envoyer un `dist/<vault>/` existant seulement |
 
 Les trois fonctionnent **depuis le moteur ou depuis le vault** (les scripts du vault délèguent au moteur).
 
@@ -533,7 +544,8 @@ Avant chaque envoi incrémental, le moteur **récupère le manifeste distant** (
 locale : le distant l'emporte si la copie locale est absente (CI, nouveau clone) ; sinon, le plus récent selon
 `updatedAt` l'emporte. Après chaque envoi ou suppression, les deux copies sont mises à jour.
 
-Après `npm run build`, le moteur calcule l'empreinte de chaque fichier de `dist/` et la compare au manifeste fusionné :
+Après le build, le moteur calcule l'empreinte de chaque fichier de `dist/<vault>/` et la compare au manifeste
+fusionné :
 
 - **Envoie** seulement les fichiers nouveaux ou modifiés (aucun listage FTP distant : l'aperçu est immédiat).
 - **Supprime** les fichiers distants qui ne sont plus dans `dist/` (anciens bundles `_astro`, anciens fragments
@@ -657,7 +669,7 @@ Remarques :
   racine du serveur).
 - **Les fichiers cachés sont ignorés** à l'envoi de `dist/` et **jamais supprimés** par le miroir (ce qui protège
   `.htaccess`, etc.) ; le manifeste de déploiement (`.deploy-manifest.json`) est géré à part et stocké à la racine du
-  déploiement distant ; en FTPS, `DEPLOY_PROTECT` (par défaut `cgi-bin`) ajoute des entrées de premier niveau protégées.
+  déploiement distant ; `DEPLOY_PROTECT` (par défaut `cgi-bin`) ajoute des entrées de premier niveau jamais supprimées.
 - **URL publique :** définissez `url` dans le `site.config.json` du vault (pas dans le moteur). Elle active le sitemap
   et les URL canoniques absolues au build.
 
@@ -671,7 +683,7 @@ Le moteur exclut du site les fichiers Markdown/MDX dont le chemin correspond à 
    d'agents, skills, règles Cursor, etc.).
 3. **Le `.gitignore` du vault** : fichiers qui ne doivent être ni commités ni publiés.
 
-Le déploiement n'envoie que `dist/` : les notes exclues n'arrivent jamais sur le web. En mode miroir (par défaut), les
+Le déploiement n'envoie que le build (`dist/<vault>/`) : les notes exclues n'arrivent jamais sur le web. En mode miroir (par défaut), les
 pages publiées auparavant mais désormais exclues sont **retirées du serveur** au déploiement suivant.
 
 Exemple dans le `site.config.json` du vault :
@@ -721,7 +733,7 @@ découpés au mieux par type de diagramme ; les regrouper avec `manualChunks` fu
 demande en un seul bundle chargé d'emblée (pire), et relever `chunkSizeWarningLimit` ne ferait que masquer le message.
 Nous ne faisons volontairement ni l'un ni l'autre.
 
-Pour voir ce que contient chaque morceau, lancez un build d'analyse **à la demande** (il écrit `dist/stats.html` et ne
+Pour voir ce que contient chaque morceau, lancez un build d'analyse **à la demande** (il écrit `dist/stats.html`, à côté du dossier du vault, et ne
 fait jamais partie d'un build ou d'un déploiement ordinaire) :
 
 ```bash

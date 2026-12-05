@@ -50,7 +50,7 @@ Options:
 
 Related commands:
   npm run deploy             Build + remote upload (no git)
-  npm run upload             Remote upload only (existing dist/, no git, no build)
+  npm run upload             Remote upload only (existing dist/<vault>/, no git, no build)
 
 Interactive mode (default when stdin is a TTY):
   For each repo with uncommitted changes, choose:

@@ -333,7 +333,7 @@ the engine `.env` sets the delay in minutes; `0` keeps the server running.
 | `npm run dev` | Development server (uses `VAULT_PATH` fallback) |
 | `npm run dev:<name>` | Dev server for a registered vault (e.g. `dev:ia-on-prem`, `dev:craft`) |
 | `npx astro dev stop` | Stops a development server left running |
-| `npm run build` | Static build (`dist/`) |
+| `npm run build` | Static build, into the vault's own folder (`dist/<vault>/`) |
 | `npm run preview` | Preview the build |
 | `npm run link:vault` | (Re)create the junction `src/content/docs` → `VAULT_PATH` (optional, IDE nav only) |
 | `npm run lexicon:index` | Regenerate the vault lexicon index (`lexicon.indexPage`) from entry frontmatter |
@@ -344,12 +344,20 @@ the engine `.env` sets the delay in minutes; `0` keeps the server running.
 | `npm run publish:<name>` | Full publish for a registered vault (e.g. `publish:ia-on-prem`, `publish:craft`) |
 | `npm run deploy` | Build + remote upload, no git (uses `VAULT_PATH` fallback) |
 | `npm run deploy:<name>` | Build + deploy for a registered vault (e.g. `deploy:ia-on-prem`, `deploy:craft`) |
-| `npm run upload` | Remote upload only (existing `dist/`, no git, no build) |
+| `npm run upload` | Remote upload only (existing `dist/<vault>/`, no git, no build) |
 | `npm run auth:install` | Protect the live site with Apache Basic Auth (see [Private site](#private-site-basic-auth)) |
 | `npm run auth:remove` | Remove Basic Auth (make the site public again; keeps the `apache` site rules) |
 | `npm run htaccess:install` | Upload the `apache` site rules as `.htaccess` (public site; see [Apache site rules](#optional-apache-site-rules-siteconfigjson)) |
 | `npm test` | Unit tests (deploy manifest, gitignore, link-graph, lexicon, auth, CLI flags) |
 | `npm run test:build` | Smoke build using `tests/fixtures/minimal-vault/` |
+| `npm run test:build:local` | The same smoke build without the Pagefind search index (for a machine that blocks its binary) |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | Type check (`astro check`) |
+| `npm run duplication` | Copy-paste detection (jscpd) |
+
+Each vault builds into its own folder, `dist/<vault>/`: the name of the vault in the registry, or the name of
+its folder without `-vault` (`ASTRO_OUT_DIR` overrides it). `build`, `deploy` and `upload` all use that folder,
+so building one vault never overwrites, or publishes, the build of another.
 
 All `publish`, `deploy`, and `upload` commands also accept a `--vault=<name>` flag directly:
 
@@ -402,7 +410,7 @@ npm run publish
   └─ incremental FTPS/SFTP upload (local + remote `.deploy-manifest.json`)
 
 npm run deploy  →  validate config → build → incremental upload (synced manifest)
-npm run upload  →  validate config → incremental upload (dist/ must already exist; run build first)
+npm run upload  →  validate config → incremental upload (dist/<vault>/ must already exist; run build first)
 npm run audit:links  →  unresolved links (exit 1 only on unexpected; use --strict for zero tolerance)
 ```
 
@@ -434,6 +442,8 @@ DEPLOY_USER=your-user
 DEPLOY_PASSWORD=your-password
 # SFTP only — private key instead of password:
 # DEPLOY_PRIVATE_KEY_PATH=id_ed25519
+# SFTP only — passphrase of that private key, if it has one:
+# DEPLOY_PASSPHRASE=your-passphrase
 # SFTP only — expected SSH host key (ssh-keygen -lf, or printed at the first deploy); another key is refused:
 # DEPLOY_HOST_FINGERPRINT=SHA256:...
 
@@ -474,9 +484,9 @@ certificate that does not carry the host name. On failure, the message names the
 host name not on the certificate, chain that could not be completed (and why), expired or not yet
 valid certificate, self-signed certificate.
 
-**Protected entries.** At the FTPS site root, server-managed entries are never uploaded
-nor deleted by mirror: all dotfiles (`.htaccess`, `.well-known`, `.ftpquota`) plus a
-configurable list (`DEPLOY_PROTECT`, default `cgi-bin`).
+**Protected entries.** At the site root, over FTPS and SFTP alike, server-managed entries are left
+alone: dotfiles (`.htaccess`, `.well-known`, `.ftpquota`) are never uploaded nor deleted, and the
+top-level entries of a configurable list (`DEPLOY_PROTECT`, default `cgi-bin`) are never deleted.
 
 ### Commands
 
@@ -484,7 +494,7 @@ configurable list (`DEPLOY_PROTECT`, default `cgi-bin`).
 |---------|-----|-------|--------|-------------|
 | `npm run publish` | yes (interactive or flags) | yes | yes | Full workflow: backup + go live |
 | `npm run deploy` | no | yes | yes | Rebuild and upload after local edits |
-| `npm run upload` | no | no | yes | Push an existing `dist/` only |
+| `npm run upload` | no | no | yes | Push an existing `dist/<vault>/` only |
 
 All three work **from the engine or from the vault** (vault scripts delegate to the engine).
 
@@ -522,7 +532,7 @@ Before each incremental run, the engine **syncs the manifest from the remote** (
 it with the local copy: remote wins if local is absent (CI / fresh clone); otherwise the newer
 `updatedAt` wins. After upload or delete, both copies are updated.
 
-After `npm run build`, the engine hashes every file in `dist/` and compares it to the merged manifest:
+After the build, the engine hashes every file of `dist/<vault>/` and compares it to the merged manifest:
 
 - **Upload** only new or changed files (no remote FTP listing — preview is instant).
 - **Delete** remote files that are no longer in `dist/` (obsolete `_astro` bundles, old Pagefind fragments, etc.).
@@ -643,7 +653,7 @@ Notes:
   uploads. Over SFTP, `DEPLOY_REMOTE_PATH` must be a dedicated directory (mirror refuses the server root).
 - **Dotfiles are skipped** during `dist/` upload and **never deleted** by mirror (protects `.htaccess`, etc.);
   the deploy manifest (`.deploy-manifest.json`) is managed separately and stored at the remote deploy root;
-  over FTPS, `DEPLOY_PROTECT` (default `cgi-bin`) adds extra protected top-level entries.
+  `DEPLOY_PROTECT` (default `cgi-bin`) adds top-level entries that are never deleted.
 - **Public URL:** set `url` in the vault's `site.config.json` (not in the engine). Enables the sitemap and
   absolute canonical URLs at build time.
 
@@ -655,7 +665,7 @@ The engine excludes Markdown/MDX from the site when paths match any of:
 2. **`publish.exclude` in `site.config.json`** — version-controlled paths that must stay out of the public site (agent plans, skills, Cursor rules, etc.).
 3. **Vault `.gitignore`** — files that should neither be committed nor published.
 
-Deploy only uploads `dist/`, so excluded notes never reach the web. With mirror mode (default),
+Deploy only uploads the build (`dist/<vault>/`), so excluded notes never reach the web. With mirror mode (default),
 pages that were previously published but are now excluded are **removed from the remote** on the next deploy.
 
 Example in the vault's `site.config.json`:
@@ -704,8 +714,8 @@ optimally code-split per diagram type; grouping them with `manualChunks` would m
 bundles into one eager bundle (worse), and raising `chunkSizeWarningLimit` would only hide the message.
 We intentionally do neither.
 
-To inspect what goes into each chunk, run an **opt-in** analysis build (writes `dist/stats.html`, never
-part of a normal build or deploy):
+To inspect what goes into each chunk, run an **opt-in** analysis build (writes `dist/stats.html`, beside the
+vault's folder: never part of a normal build or deploy):
 
 ```bash
 # bash / zsh

@@ -154,10 +154,10 @@ This is **browser-side** code, so you need runtime evidence from the live page, 
    Proof of the fullscreen fix: the deferred-cleanup log showed the bad `…,373` transform was present
    right before removal, while the final exit log showed `transform: null` → our removal won.
 
-## Source-access limitation (don't waste time)
-`svg-pan-zoom` is installed as a pnpm-style symlinked package; listing `node_modules/svg-pan-zoom`
-returns empty and globbing its dist finds nothing. **Don't burn time hunting for the source.** Infer
-behavior from runtime logs instead (the deferred-CTM behavior in #1 was confirmed purely from the
+## Reading the library (don't waste time)
+`svg-pan-zoom` is an ordinary npm package: its source is in `node_modules/svg-pan-zoom/src/` and its build
+in `node_modules/svg-pan-zoom/dist/`. Reading it rarely settles a timing question, though: **infer
+behavior from runtime logs first** (the deferred-CTM behavior in #1 was confirmed purely from the
 one-step transform lag observed in `onZoom` logs).
 
 ## Quick checklist when a Mermaid diagram bug is reported
