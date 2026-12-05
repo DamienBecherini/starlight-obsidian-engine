@@ -17,12 +17,12 @@ credentials and your host, where it lives in the code, and what it does not cove
 | Someone poses as the SFTP server and receives the password | With `DEPLOY_HOST_FINGERPRINT`, a server presenting another SSH key is refused before any credential is sent; without it, the fingerprint is printed so you can pin it | [`scripts/lib/sftp-host-key.mjs`](scripts/lib/sftp-host-key.mjs) |
 | A tampered remote manifest makes deploy delete files outside the site folder | A manifest path that is absolute, holds `..`, `\` or a control character is never deleted | [`scripts/lib/deploy-manifest.mjs`](scripts/lib/deploy-manifest.mjs), `isSafeManifestPath` |
 | Mirror deletes files the host manages | Dotfiles (`.htaccess`, `.well-known`…) and `DEPLOY_PROTECT` entries (default `cgi-bin`) are never touched; over SFTP, mirror refuses the server root | [`scripts/lib/deploy-paths.mjs`](scripts/lib/deploy-paths.mjs), `isProtectedRel` |
-| A commit message or an argument run by a shell | `npm` is started with an argument list, without a shell; git likewise | [`scripts/lib/npm-spawn.mjs`](scripts/lib/npm-spawn.mjs), [`scripts/publish.mjs`](scripts/publish.mjs) |
+| A commit message or an argument run by a shell | `npm` is started with an argument list, without a shell (on Windows outside `npm run`: through cmd.exe, and an argument it could interpret is refused); git likewise | [`scripts/lib/npm-spawn.mjs`](scripts/lib/npm-spawn.mjs), [`scripts/publish.mjs`](scripts/publish.mjs) |
 | The Basic Auth password sent in clear | With `forceHttps`, credentials are only asked over HTTPS, after the redirect | [`scripts/lib/auth.mjs`](scripts/lib/auth.mjs) |
 | `.htpasswd` downloaded from the site | It is a dotfile, and the generated `.htaccess` denies every `^\.ht` file | [`scripts/lib/auth.mjs`](scripts/lib/auth.mjs) |
 | The Basic Auth password left on disk | `.htpasswd` and `.htaccess` are streamed from memory | [`scripts/lib/auth.mjs`](scripts/lib/auth.mjs) |
 | A public `.htaccess` that silently removes the password | `htaccess:install` refuses to run while `AUTH_*` is set | [`scripts/htaccess-install.mjs`](scripts/htaccess-install.mjs) |
-| A page title or description that breaks out of the JSON-LD block | `<` is escaped as `<` | [`config/seo.mjs`](config/seo.mjs) |
+| A page title or description that breaks out of the JSON-LD block | `<` is escaped as `\u003c` | [`config/seo.mjs`](config/seo.mjs) |
 | A lexicon definition that holds HTML | The tooltip writes it with `textContent`, never as HTML | [`src/components/LexiconTooltips.astro`](src/components/LexiconTooltips.astro) |
 | A compromised dependency or CI action | `npm ci --ignore-scripts` in CI, read-only `GITHUB_TOKEN`, actions pinned by SHA, Dependabot weekly | [`.github/`](.github/) |
 

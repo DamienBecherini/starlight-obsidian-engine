@@ -29,8 +29,8 @@ documentation statiques, rapides et multilingues. Le moteur (ce dépôt) et le c
 **En production :** ce moteur publie le guide
 [Zero to Hero : IA On-Premise](https://ia-on-prem.damien.becherini.fr)
 ([dépôt du vault](https://github.com/DamienBecherini/ia-on-prem-vault)), environ 280 notes en français et en anglais.
-236 tests unitaires (`node --test`) et un build de vérification tournent à chaque push et à chaque pull request ; un
-workflow hebdomadaire construit les vrais vaults publics pour repérer les régressions du chargeur ; les déploiements
+Plus de 250 tests unitaires (`node --test`) et un build de vérification tournent à chaque push et à chaque pull request ; un
+workflow hebdomadaire construit le vrai vault public pour repérer les régressions du chargeur ; les déploiements
 sont incrémentaux, en FTPS ou en SFTP.
 
 ## Pourquoi ?
@@ -68,8 +68,8 @@ Une jonction (`src/content/docs → vault`) est **facultative** : créez-la avec
 l'éditeur résolve les chemins (Vite `preserveSymlinks`) des imports `.mdx` à l'intérieur du vault. Elle n'est jamais
 nécessaire pour `dev`, `build` ou `publish`.
 
-**Node.js 22 ou plus récent requis** (le CI utilise Node 24). Le moteur s'appuie sur `node:test` (l'exécuteur de tests
-intégré) et sur `parseEnv` de `node:util`.
+**Node.js 24 ou plus récent requis** (la version qu'utilise le CI). Le moteur s'appuie sur `node:test` (l'exécuteur
+de tests intégré).
 
 ## Démarrage rapide
 
@@ -126,6 +126,9 @@ langue :
 }
 ```
 
+La note de la langue par défaut s'affiche quand une langue n'a pas de traduction. Sans bloc `footer`, rien n'est
+affiché.
+
 ### Avis des lecteurs, facultatif (`site.config.json`)
 
 Un bouton « Donner mon avis » dans l'en-tête (en bas du menu sur un téléphone) et une carte sous chaque page ouvrent
@@ -155,9 +158,6 @@ Avec `"githubStar": true`, la carte sous chaque page reçoit une deuxième rang�
 `repository` dans un nouvel onglet. L'étoile se donne sur GitHub, avec le compte du lecteur. C'est un simple lien :
 ni script, ni cadre, ni compteur d'étoiles, et le navigateur du lecteur ne demande rien à GitHub tant que le lecteur
 ne le suit pas. Désactivé par défaut (seul `true` l'active), et sans effet sans `repository` valide.
-
-La note de la langue par défaut s'affiche quand une langue n'a pas de traduction. Sans bloc `footer`, rien n'est
-affiché.
 
 ### Règles Apache facultatives (`site.config.json`)
 
@@ -208,7 +208,7 @@ pas publiés. `npm run audit:links` accepte les liens vers ces fichiers. Relance
   `Sitemap: <url>/sitemap-index.xml` quand `url` est défini. Ne placez pas de `robots.txt` dans le `public/` du vault.
 - **JSON-LD** : chaque page porte un `<script type="application/ld+json">` : un `WebSite` sur la page d'accueil
   (splash), un `Article` ailleurs (headline, description, `inLanguage`, `url` canonique, `dateModified` tiré du
-  frontmatter `last_modified`, `author` tiré de `editorial.hitl`, `isPartOf` le site). `<` est échappé en `<`.
+  frontmatter `last_modified`, `author` tiré de `editorial.hitl`, `isPartOf` le site). `<` est échappé en `\u003c`.
 - **Titres** : un emoji en tête du titre d'une page est conservé dans le H1 et la barre latérale, mais retiré de
   `<title>`, `og:title` et `twitter:title` (middleware de route Starlight `src/starlight-route-data.mjs`), pour que les
   résultats de recherche consacrent leur largeur aux mots.
@@ -321,7 +321,7 @@ en français pour les pages `fr*`, en anglais pour toutes les autres langues. L'
 
 Pendant `predev` / `prebuild`, le moteur construit `src/generated/link-graph.json` (ignoré par git) à partir des
 wiki-links explicites et des liens markdown internes `](/chemin/)` des pages **publiées** du vault. La barre latérale
-de droite affiche les **références entrantes** sur chaque page ; les entrées du lexique (`lexicon.entryTag`) affichent
+de droite affiche les **références entrantes** sur chaque page ; les entrées du lexique (les pages sous `lexicon.directory`) affichent
 **les pages qui mentionnent ce terme**, regroupées par dossier de premier niveau. Les pages d'accueil et d'index du
 lexique déclarées dans `site.config.json` → `lexicon` sont exclues du panneau.
 
@@ -344,6 +344,7 @@ tourner.
 |----------|------|
 | `npm run dev` | Serveur de développement (utilise le repli `VAULT_PATH`) |
 | `npm run dev:<nom>` | Serveur de développement pour un vault déclaré (ex. `dev:ia-on-prem`, `dev:craft`) |
+| `npx astro dev stop` | Arrête un serveur de développement resté en marche |
 | `npm run build` | Build statique (`dist/`) |
 | `npm run preview` | Aperçu du build |
 | `npm run link:vault` | (Re)crée la jonction `src/content/docs` → `VAULT_PATH` (facultative, navigation dans l'éditeur seulement) |
@@ -394,7 +395,8 @@ progression de l'envoi, lancement de npm sans shell, vérification de la clé du
 JSON-LD, la présence d'un seul `twitter:card` et le `<title>` sans emoji.
 
 **Non couvert (volontairement) :** les vrais transferts FTPS/SFTP, les questions git interactives de `publish.mjs`, le
-`MermaidEnhancer` côté navigateur. Le CI lance `npm test` et `npm run test:build` à chaque push et pull request
+`MermaidEnhancer` côté navigateur. Le CI lance le lint, la vérification des types, `npm test`, `npm run test:build` et un
+contrôle de duplication à chaque push et pull request
 (`.github/workflows/ci.yml`).
 
 ## Publication
@@ -536,8 +538,9 @@ Après `npm run build`, le moteur calcule l'empreinte de chaque fichier de `dist
 - **Envoie** seulement les fichiers nouveaux ou modifiés (aucun listage FTP distant : l'aperçu est immédiat).
 - **Supprime** les fichiers distants qui ne sont plus dans `dist/` (anciens bundles `_astro`, anciens fragments
   Pagefind, etc.).
-- **Met à jour les deux manifestes** après chaque fichier envoyé ou supprimé (on peut reprendre sans risque si la
-  connexion FTPS tombe en plein transfert).
+- **Met à jour les deux manifestes** : le local pendant le transfert (tous les 20 fichiers en SFTP, après chaque
+  dossier ou lot de 45 fichiers en FTPS), le distant à la fin des envois et à la fin des suppressions (on peut
+  reprendre sans risque si la connexion FTPS tombe en plein transfert).
 
 Le premier déploiement vers une cible envoie tout et crée les deux manifestes. Si vous changez `DEPLOY_HOST` ou
 `DEPLOY_REMOTE_PATH`, le manifeste est remis à zéro automatiquement pour la nouvelle cible.
@@ -731,8 +734,8 @@ $env:ANALYZE="true"; npm run build; Remove-Item Env:\ANALYZE
 
 ## Modules intégrés
 
-- **Mermaid** : `src/components/MermaidEnhancer.astro` + `src/styles/mermaid.css` (déplacement, zoom, plein écran) par
-  dessus `astro-mermaid`. Voir la skill de débogage fournie dans `.agents/skills/astro-mermaid/`.
+- **Mermaid** : `src/components/MermaidEnhancer.astro` + `src/styles/mermaid.css` (déplacement, zoom, plein écran)
+  par-dessus `astro-mermaid`. Voir la skill de débogage fournie dans `.agents/skills/astro-mermaid/`.
 - **Rétroliens** : `src/components/PageBacklinks.astro` injecté dans `src/components/PageSidebar.astro` (surcharge du
   `PageSidebar` de Starlight). Lit `src/generated/link-graph.json` construit pendant `predev` / `prebuild`.
 - **Badge éditorial** : `src/components/VerifiedBadge.astro` affiche en bas de chaque page les champs de frontmatter
@@ -754,12 +757,13 @@ $env:ANALYZE="true"; npm run build; Remove-Item Env:\ANALYZE
 ```
 config/               configuration du moteur (résolution du vault, lecture de la config du site, intégrations, markdown, Starlight)
 scripts/              lien vers le vault, vérifications avant dev/build, publication (FTPS/SFTP)
-src/pages/            point d'entrée robots.txt
+src/pages/            point d'entrée robots.txt, pages 404 traduites
 src/starlight-route-data.mjs  middleware de route Starlight (<title> sans emoji)
 src/components/       surcharges Head, Footer, MarkdownContent, PageSidebar, SocialIcons ; MermaidEnhancer, PageBacklinks,
-                      VerifiedBadge, LexiconTooltips, PrerequisitesBox, SiteFooterNote, SiteFeedback
+                      VerifiedBadge, LexiconTooltips, PrerequisitesBox, SiteFooterNote, SiteFeedback,
+                      FootnoteBackrefHighlight
 src/lib/              aides utilisables dans le navigateur : panneau des rétroliens, avis des lecteurs (texte,
-                      liens d'e-mail et de ticket)
+                      liens d'e-mail, de ticket et de dépôt)
 src/styles/           surcharges Starlight pour Mermaid, KaTeX, rétroliens, notes de bas de page, liens externes
 src/generated/        link-graph.json (ignoré par git ; reconstruit pendant predev/prebuild)
 src/content.config.ts collection de contenu (compositeLoader : docsLoader + glob du vault, compatible jonction)
