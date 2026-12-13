@@ -38,7 +38,9 @@ const editorialSchema = z.object({
 	last_modified: z.string().optional(),
 	last_verified: z.string().optional(),
 	verified_by: z.string().optional(),
-	verified_hitl: z.string().optional(),
+	/** Human sign-off: the reviewer's name, or true for site.config.json editorial.hitl (config/editorial.mjs). */
+	verified_hitl: z.union([z.string(), z.boolean()]).optional(),
+	/** Link on a reviewer's name written in the page; ignored with verified_hitl: true. */
 	verified_hitl_url: z.url().optional(),
 	prices_valid_as_of: z.string().optional(),
 	/** Vault paths (default-locale form, no extension) listed in the "before reading" box. */

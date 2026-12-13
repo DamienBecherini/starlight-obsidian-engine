@@ -7,6 +7,7 @@
     "en": { "label": "English", "lang": "en" }
   },
   "seo": { "noindex": ["glossary/**"] },
+  "editorial": { "hitl": { "name": "Test Reviewer", "url": "https://reviewer.example.com" } },
   "feedback": { "email": "feedback@example.com", "repository": "example/test-vault", "githubStar": true },
   "lexicon": {
     "enabled": true,

@@ -113,6 +113,40 @@ npm run dev:ia-on-prem          # utilise VAULT_ia-on-prem (plusieurs vaults)
 Le moteur lit `url` au moment du build et en fait l'option `site` d'Astro (sitemap, URL canoniques). Omettez `url` si
 le site reste local pendant le développement.
 
+### Badge éditorial (`editorial.hitl` dans `site.config.json`, frontmatter)
+
+Le badge en bas de chaque page affiche les champs de frontmatter `last_modified`, `last_verified`, `verified_by`
+(l'agent qui a vérifié la page), `verified_hitl` (l'humain qui l'a validée) et `prices_valid_as_of`. Une page qui
+n'en a aucun n'a pas de badge.
+
+```jsonc
+{
+  "editorial": {
+    "hitl": { "name": "Jeanne Martin", "url": "https://jeanne.example.com" }
+  }
+}
+```
+
+`verified_hitl` s'écrit de deux façons, qui donnent le même badge :
+
+```yaml
+# Le relecteur de editorial.hitl dans site.config.json : son nom, avec un lien vers son url s'il en a une.
+verified_hitl: true
+
+# Un relecteur écrit dans la page, pour une autre personne que editorial.hitl (verified_hitl_url est facultatif).
+verified_hitl: "Jeanne Martin"
+verified_hitl_url: "https://jeanne.example.com"
+```
+
+Sans `verified_hitl`, avec `verified_hitl: false` ou avec un texte vide, le badge ne nomme aucun relecteur, même si
+la page a `last_verified` : une vérification par un agent n'est pas une validation humaine. Avec `true`, un
+`verified_hitl_url` écrit dans la page est ignoré : le nom et le lien désignent toujours la même personne. Le build
+s'arrête, en nommant la page, quand une page a `verified_hitl: true` alors que `editorial.hitl.name` manque, et quand
+elle a `"true"` ou `"false"` entre guillemets (du texte, pas un booléen).
+
+`editorial.hitl` est aussi l'auteur des pages dans le `<head>` (`author`, `article:author`, JSON-LD) : voir
+[SEO](#seo).
+
 ### Note de pied de page facultative (`site.config.json`)
 
 Une courte note, la même sur tout le site, sous chaque page (comment le contenu est rédigé, licence…), traduite par
@@ -399,8 +433,9 @@ npm run test:build
 du chargeur de documents du vault, forçage du chemin du vault (`FORCE_VAULT_PATH`), options de ligne de commande du
 déploiement, lecture de la configuration de déploiement (cas nominaux), génération `apr1` / htpasswd Apache, règles
 `.htaccess` du site et lecture du bloc `apache`, robots.txt, JSON-LD et retrait des emojis des titres, motifs noindex et réécriture du sitemap, redirections du `.htaccess`, affichage de la
-progression de l'envoi, lancement de npm sans shell, vérification de la clé du serveur SFTP, chemins dangereux du manifeste, complétion de la chaîne de certificats FTPS depuis l'AIA (face à un serveur TLS local et à un serveur FTPS local minimal) et messages d'erreur de certificat. Le build de vérification contrôle aussi `robots.txt`, le bloc
-JSON-LD, la présence d'un seul `twitter:card` et le `<title>` sans emoji.
+progression de l'envoi, lancement de npm sans shell, vérification de la clé du serveur SFTP, chemins dangereux du manifeste, complétion de la chaîne de certificats FTPS depuis l'AIA (face à un serveur TLS local et à un serveur FTPS local minimal), messages d'erreur de certificat et relecteur humain du badge éditorial. Le build de vérification contrôle aussi `robots.txt`, le bloc
+JSON-LD, la présence d'un seul `twitter:card`, le `<title>` sans emoji et le badge éditorial (`verified_hitl: true`
+s'affiche comme le relecteur écrit dans la page, aucun relecteur sans validation humaine).
 
 **Non couvert (volontairement) :** les vrais transferts FTPS/SFTP, les questions git interactives de `publish.mjs`, le
 `MermaidEnhancer` côté navigateur. Le CI lance le lint, la vérification des types, `npm test`, `npm run test:build` et un
@@ -751,7 +786,9 @@ $env:ANALYZE="true"; npm run build; Remove-Item Env:\ANALYZE
 - **Rétroliens** : `src/components/PageBacklinks.astro` injecté dans `src/components/PageSidebar.astro` (surcharge du
   `PageSidebar` de Starlight). Lit `src/generated/link-graph.json` construit pendant `predev` / `prebuild`.
 - **Badge éditorial** : `src/components/VerifiedBadge.astro` affiche en bas de chaque page les champs de frontmatter
-  `last_modified`, `last_verified`, `verified_by`, `verified_hitl` et `prices_valid_as_of`.
+  `last_modified`, `last_verified`, `verified_by`, `verified_hitl` et `prices_valid_as_of` ; le relecteur humain est
+  résolu par `config/editorial.mjs`. Voir
+  [Badge éditorial](#badge-éditorial-editorialhitl-dans-siteconfigjson-frontmatter).
 - **Mathématiques (LaTeX)** : `remark-math` + `rehype-katex` (`config/markdown.mjs`) pour la syntaxe Obsidian `$...$` /
   `$$...$$`, rendue au build (aucun JS côté navigateur). Styles : `katex/dist/katex.min.css` +
   `src/styles/katex-starlight.css`. Les dollars simples suivent la règle d'Obsidian

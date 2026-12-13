@@ -1,10 +1,15 @@
 ---
 /**
  * VerifiedBadge — displays editorial metadata from vault frontmatter:
- *   last_modified, last_verified, verified_by, verified_hitl (linked with verified_hitl_url), prices_valid_as_of
+ *   last_modified, last_verified, verified_by, verified_hitl, prices_valid_as_of
+ * The human reviewer comes from verified_hitl: a name written in the page (linked with verified_hitl_url), or
+ * true for site.config.json editorial.hitl (see config/editorial.mjs).
  *
  * Renders only when at least one field is present. Hidden on print.
  */
+import { resolveHitl } from '../../config/editorial.mjs';
+import { loadSiteConfig } from '../../config/site.mjs';
+
 const route = Astro.locals.starlightRoute;
 const locale = route?.entryMeta?.locale ?? route?.locale ?? 'root';
 const isEn = locale === 'en';
@@ -31,7 +36,7 @@ const data = route?.entry?.data as unknown as {
     last_modified?: string;
     last_verified?: string;
     verified_by?: string;
-    verified_hitl?: string;
+    verified_hitl?: string | boolean;
     verified_hitl_url?: string;
     prices_valid_as_of?: string;
 } | undefined;
@@ -39,11 +44,12 @@ const data = route?.entry?.data as unknown as {
 const lastModified  = data?.last_modified;
 const lastVerified  = data?.last_verified;
 const verifiedBy    = data?.verified_by;
-const verifiedHitl  = data?.verified_hitl;
-const verifiedHitlUrl = data?.verified_hitl_url;
+const hitl = data
+    ? resolveHitl(data, loadSiteConfig().editorial?.hitl, route?.entry?.id ?? 'page')
+    : null;
 const pricesValidAs = data?.prices_valid_as_of;
 
-const hasAny = lastModified || lastVerified || verifiedBy || verifiedHitl || pricesValidAs;
+const hasAny = lastModified || lastVerified || verifiedBy || hitl || pricesValidAs;
 ---
 
 {hasAny && (
@@ -63,14 +69,14 @@ const hasAny = lastModified || lastVerified || verifiedBy || verifiedHitl || pri
           <time datetime={lastVerified}>{lastVerified}</time>
         </span>
       )}
-      {verifiedHitl && (
+      {hitl && (
         <span class="verified-badge__item">
           <span class="verified-badge__icon" aria-hidden="true">👤</span>
           <span class="verified-badge__label">{labels.hitl}</span>
-          {verifiedHitlUrl ? (
-            <a href={verifiedHitlUrl} rel="noopener noreferrer" target="_blank">{verifiedHitl}</a>
+          {hitl.url ? (
+            <a href={hitl.url} rel="noopener noreferrer" target="_blank">{hitl.name}</a>
           ) : (
-            <span>{verifiedHitl}</span>
+            <span>{hitl.name}</span>
           )}
         </span>
       )}
