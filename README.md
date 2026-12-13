@@ -109,6 +109,39 @@ npm run dev:ia-on-prem          # uses VAULT_ia-on-prem (multi-vault)
 The engine reads `url` at build time and sets Astro's `site` option (sitemap, canonical URLs). Omit `url`
 if the site is local-only during development.
 
+### Editorial badge (`editorial.hitl` in `site.config.json`, frontmatter)
+
+The badge at the bottom of each page shows the frontmatter fields `last_modified`, `last_verified`, `verified_by`
+(the agent that checked the page), `verified_hitl` (the human who signed it off) and `prices_valid_as_of`. A page
+with none of them has no badge.
+
+```jsonc
+{
+  "editorial": {
+    "hitl": { "name": "Jane Doe", "url": "https://jane.example.com" }
+  }
+}
+```
+
+`verified_hitl` takes two forms, which render the same badge:
+
+```yaml
+# The reviewer of site.config.json editorial.hitl: its name, linked to its url when there is one.
+verified_hitl: true
+
+# A reviewer written in the page, for someone other than editorial.hitl (verified_hitl_url is optional).
+verified_hitl: "Jane Doe"
+verified_hitl_url: "https://jane.example.com"
+```
+
+With no `verified_hitl`, with `verified_hitl: false` or with blank text, the badge names no reviewer, even when the
+page has `last_verified`: a check by an agent is not a human sign-off. With `true`, a `verified_hitl_url` in the
+page is ignored, so the name and the link always point to the same person. The build stops, naming the page, when a
+page has `verified_hitl: true` and `editorial.hitl.name` is missing, and when it has `"true"` or `"false"` in quotes
+(text, not a boolean).
+
+`editorial.hitl` is also the page author in the `<head>` (`author`, `article:author`, JSON-LD): see [SEO](#seo).
+
 ### Optional footer note (`site.config.json`)
 
 A short site-wide note under every page (how the content is written, licence…), translated per locale:
@@ -386,8 +419,9 @@ npm run test:build
 **Covered:** incremental deploy manifest diff, vault gitignore / `_private` filtering, vault docs
 loader exclusion, vault path override (`FORCE_VAULT_PATH`), deploy CLI flags, deploy config
 parsing (success paths), Apache `apr1` / htpasswd generation, `.htaccess` site rules and `apache` block
-parsing, robots.txt, JSON-LD and title emoji stripping, noindex patterns and sitemap rewriting, `.htaccess` redirects, upload progress formatting, running npm without a shell, SFTP host key check, unsafe manifest paths, FTPS certificate chain completion from AIA (against a local TLS server and a minimal local FTPS server) and certificate error messages. The smoke build also
-checks `robots.txt`, the JSON-LD block, a single `twitter:card` and the emoji-free `<title>`.
+parsing, robots.txt, JSON-LD and title emoji stripping, noindex patterns and sitemap rewriting, `.htaccess` redirects, upload progress formatting, running npm without a shell, SFTP host key check, unsafe manifest paths, FTPS certificate chain completion from AIA (against a local TLS server and a minimal local FTPS server), certificate error messages and the human reviewer of the editorial badge. The smoke build also
+checks `robots.txt`, the JSON-LD block, a single `twitter:card`, the emoji-free `<title>` and the editorial badge
+(`verified_hitl: true` renders as the reviewer written in the page, no reviewer without a human sign-off).
 
 **Not covered (by design):** real FTPS/SFTP transfers, interactive `publish.mjs` git prompts,
 browser-side Mermaid enhancer. CI runs the lint, the type check, `npm test`, `npm run test:build` and a duplication check on push/PR
@@ -732,7 +766,9 @@ $env:ANALYZE="true"; npm run build; Remove-Item Env:\ANALYZE
 - **Backlinks** — `src/components/PageBacklinks.astro` injected into `src/components/PageSidebar.astro`
   (Starlight `PageSidebar` override). Reads `src/generated/link-graph.json` built at `predev`/`prebuild`.
 - **Editorial badge** — `src/components/VerifiedBadge.astro` renders `last_modified`, `last_verified`,
-  `verified_by`, `verified_hitl`, and `prices_valid_as_of` frontmatter fields at the bottom of each page.
+  `verified_by`, `verified_hitl`, and `prices_valid_as_of` frontmatter fields at the bottom of each page; the human
+  reviewer is resolved by `config/editorial.mjs`. See
+  [Editorial badge](#editorial-badge-editorialhitl-in-siteconfigjson-frontmatter).
 - **Math (LaTeX)** — `remark-math` + `rehype-katex` (`config/markdown.mjs`) for Obsidian `$...$` /
   `$$...$$` syntax, rendered at build time (no client JS). Styles: `katex/dist/katex.min.css` +
   `src/styles/katex-starlight.css`. Single dollars follow Obsidian's rule (`config/remark/obsidian-math.mjs`): no

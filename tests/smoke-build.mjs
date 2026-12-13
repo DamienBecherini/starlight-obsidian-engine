@@ -100,6 +100,30 @@ try {
     assert.doesNotMatch(enHtml, /href="\/glossary\/term/);
     assert.match(enHtml, starLink('Star on GitHub'));
 
+    // Editorial badge: verified_hitl: true takes the reviewer from site.config.json editorial.hitl and renders
+    // exactly as the name and link written in the page; a check by an agent alone shows no reviewer.
+    /** @param {string} page @returns {string | undefined} */
+    const badgeOf = (page) =>
+        fs
+            .readFileSync(path.join(distDir, ...page.split('/'), 'index.html'), 'utf8')
+            .match(/<aside class="verified-badge[\s\S]*?<\/aside>/)?.[0];
+    const configBadge = badgeOf('00-index/hitl-config');
+    assert.ok(configBadge, 'a badge on the page signed off with verified_hitl: true');
+    assert.match(
+        configBadge,
+        /<a href="https:\/\/reviewer\.example\.com" rel="noopener noreferrer" target="_blank"[^>]*>Test Reviewer<\/a>/,
+    );
+    assert.equal(badgeOf('00-index/hitl-legacy'), configBadge, 'the same badge as with the name written in the page');
+    const agentOnlyBadge = badgeOf('00-index/hitl-none');
+    assert.ok(agentOnlyBadge, 'a badge on the page checked by an agent');
+    assert.match(agentOnlyBadge, /<time datetime="2026-12-01"[^>]*>2026-12-01<\/time>/);
+    assert.match(agentOnlyBadge, /Test Agent/);
+    assert.doesNotMatch(agentOnlyBadge, /👤|HITL|Test Reviewer/, 'no reviewer without a human sign-off');
+    const enConfigBadge = badgeOf('en/00-index/hitl-config');
+    assert.ok(enConfigBadge, 'a badge on the English page signed off with verified_hitl: true');
+    assert.match(enConfigBadge, /aria-label="Editorial metadata"/);
+    assert.match(enConfigBadge, /<a href="https:\/\/reviewer\.example\.com"[^>]*>Test Reviewer<\/a>/);
+
     // Indexing: seo.noindex covers glossary/** in every locale, frontmatter noindex: false wins on the EN entry.
     const robotsNoindex = /<meta name="robots" content="noindex, follow"/;
     assert.match(termHtml, robotsNoindex, 'FR glossary entry is noindex (site.config.json pattern)');

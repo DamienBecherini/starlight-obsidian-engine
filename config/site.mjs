@@ -25,8 +25,8 @@ const defaultLocales = {
 
 /**
  * @typedef {Object} EditorialHitl
- * @property {string} name Author display name.
- * @property {string} [url] Author profile URL (used as article:author).
+ * @property {string} name Author display name; also the reviewer shown on pages with `verified_hitl: true`.
+ * @property {string} [url] Author profile URL (used as article:author, and as the link on that reviewer's name).
  */
 
 /**
