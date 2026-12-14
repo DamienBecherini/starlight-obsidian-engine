@@ -28,6 +28,10 @@ export default defineConfig({
     // One output folder per vault (`dist/<vault>/`, or ASTRO_OUT_DIR): the folder `deploy` and `upload` send, so
     // that building one vault never overwrites, or publishes, the build of another.
     outDir: resolveAstroOutDir(),
+    // Scoped component styles as `.x:where(.astro-…)`, which adds no specificity: what Starlight set up to 0.42.
+    // Starlight 0.43 no longer sets it, and Astro's default (`[data-astro-cid-…]`) would make every scoped rule
+    // of the engine's components win over the global styles that override it today.
+    scopedStyleStrategy: 'where',
     markdown,
     integrations,
     vite: {
