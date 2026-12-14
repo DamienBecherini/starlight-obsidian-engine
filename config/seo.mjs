@@ -165,7 +165,7 @@ function compact(object) {
 }
 
 /**
- * JSON for a `<script type="application/ld+json">` body: `<` is escaped as `<` so the
+ * JSON for a `<script type="application/ld+json">` body: `<` is escaped as `\u003c` so the
  * content can never close the script element (`</script>`) or open a comment.
  * @param {unknown} data
  * @returns {string}
