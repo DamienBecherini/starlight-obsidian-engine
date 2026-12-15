@@ -7,3 +7,7 @@ tags:
 ---
 
 Term body.
+
+## Usage: when & why?
+
+Usage body, back to [[00-index/index|the index]].

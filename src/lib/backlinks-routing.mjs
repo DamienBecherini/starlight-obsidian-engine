@@ -1,17 +1,17 @@
 // @ts-check
 import { entryPathToVaultRelative } from '../../config/gitignore.mjs';
 import { projectRoot, resolveVaultGitRoot } from '../../config/vault.mjs';
+import { pageHref } from '../../config/wiki-link-permalink.mjs';
 
 /**
+ * Published address of a vault page (an `index` page is published at its folder).
  * @param {string} vaultSlug Posix path without extension.
  * @param {string | undefined} locale Starlight locale segment (undefined for root).
  * @returns {string}
  */
 export function siteHrefFromVaultSlug(vaultSlug, locale) {
-    const normalized = vaultSlug.replace(/^\//, '').replace(/\/+$/g, '');
-    if (!normalized) return '/';
-    if (locale) return `/${locale}/${normalized}/`;
-    return `/${normalized}/`;
+    const href = pageHref(vaultSlug);
+    return locale ? `/${locale}${href}` : href;
 }
 
 /**

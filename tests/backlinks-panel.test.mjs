@@ -221,3 +221,11 @@ test('siteHrefFromVaultSlug builds locale-aware backlink URLs', () => {
     assert.equal(siteHrefFromVaultSlug('00-lexique/ram', undefined), '/00-lexique/ram/');
     assert.equal(siteHrefFromVaultSlug('00-lexique/ram', 'en'), '/en/00-lexique/ram/');
 });
+
+test('siteHrefFromVaultSlug points to the folder of an index page, never to /index/', () => {
+    assert.equal(siteHrefFromVaultSlug('02-materiel/index', undefined), '/02-materiel/');
+    assert.equal(siteHrefFromVaultSlug('02-materiel/index', 'en'), '/en/02-materiel/');
+    assert.equal(siteHrefFromVaultSlug('index', undefined), '/');
+    assert.equal(siteHrefFromVaultSlug('index', 'en'), '/en/');
+    assert.equal(siteHrefFromVaultSlug('00-index', undefined), '/00-index/');
+});
