@@ -95,7 +95,20 @@ try {
     // Localized links: EN mirror → /en/ page (EN tooltip, anchor kept), no mirror → FR page + hreflang.
     const enHtml = fs.readFileSync(path.join(distDir, 'en', '00-index', 'index.html'), 'utf8');
     assert.match(enHtml, /<a[^>]*href="\/en\/glossary\/term\/"[^>]*data-lexicon-def="Smoke term definition \(EN\)\."/);
-    assert.match(enHtml, /<a[^>]*href="\/en\/glossary\/term#usage\/"/);
+    // The anchor of a wiki link comes after the final slash and is the id of the heading in the page.
+    const headingId = fs
+        .readFileSync(path.join(distDir, 'en', 'glossary', 'term', 'index.html'), 'utf8')
+        .match(/<h2 id="([^"]+)"[^>]*>Usage/)?.[1];
+    assert.ok(headingId, 'the heading has an id');
+    assert.ok(enHtml.includes(`href="/en/glossary/term/#${headingId}"`), 'the link points to the heading id');
+    // Published addresses only: no /index/ page, no locale home without its final slash.
+    for (const page of listRelativePaths(distDir).filter((name) => name.endsWith('.html'))) {
+        const pageHtml = fs.readFileSync(path.join(distDir, page), 'utf8');
+        const badLinks = [...pageHtml.matchAll(/<a\b[^>]*\shref="(\/[^"]*)"/g)]
+            .map((match) => match[1])
+            .filter((href) => /\/index\/?(?:[?#]|$)/.test(href) || href === '/en' || /#.*\/$/.test(href));
+        assert.deepEqual(badLinks, [], `links to a published address in ${page}`);
+    }
     assert.match(enHtml, /<a[^>]*href="\/00-index\/fr-only\/"[^>]*hreflang="fr"/);
     assert.doesNotMatch(enHtml, /href="\/glossary\/term/);
     assert.match(enHtml, starLink('Star on GitHub'));

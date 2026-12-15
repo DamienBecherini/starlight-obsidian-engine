@@ -794,7 +794,8 @@ $env:ANALYZE="true"; npm run build; Remove-Item Env:\ANALYZE
   `src/styles/katex-starlight.css`. Les dollars simples suivent la règle d'Obsidian
   (`config/remark/obsidian-math.mjs`) : pas d'espace après le `$` ouvrant, pas d'espace avant le `$` fermant, pas de
   chiffre après lui. Deux prix dans un paragraphe (« 5 $ … 10 $ », « $5 … $10 ») restent donc du texte.
-- **Wiki-links** : `remark-wiki-link` (`config/markdown.mjs`) pour la syntaxe `[[...]]` d'Obsidian.
+- **Wiki-links** : `remark-wiki-link` (`config/markdown.mjs`) pour la syntaxe `[[...]]` d'Obsidian. `[[page#Titre]]`
+  mène au titre dans la page publiée ; chaque lien prend l'adresse publiée (`config/wiki-link-permalink.mjs`).
 - **Infobulles du lexique** : `config/rehype/lexicon-tooltips.mjs` (au build) + `src/components/LexiconTooltips.astro`
   (script de la bulle, injecté par `Head.astro`). Voir [Infobulles du lexique](#infobulles-du-lexique).
 - **Prérequis de lecture** : `src/components/PrerequisitesBox.astro` dans la surcharge de `MarkdownContent`, à partir

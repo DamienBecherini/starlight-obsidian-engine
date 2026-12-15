@@ -774,7 +774,8 @@ $env:ANALYZE="true"; npm run build; Remove-Item Env:\ANALYZE
   `src/styles/katex-starlight.css`. Single dollars follow Obsidian's rule (`config/remark/obsidian-math.mjs`): no
   space after the opening `$`, none before the closing one, no digit after it. Two prices in a paragraph
   ("$5 … $10", « 5 $ … 10 $ ») are therefore text, not a formula.
-- **Wiki links** — `remark-wiki-link` (`config/markdown.mjs`) for Obsidian's `[[...]]` syntax.
+- **Wiki links** — `remark-wiki-link` (`config/markdown.mjs`) for Obsidian's `[[...]]` syntax. `[[page#Heading]]`
+  points to the heading of the published page; every link uses the published address (`config/wiki-link-permalink.mjs`).
 - **Lexicon tooltips** — `config/rehype/lexicon-tooltips.mjs` (build time) + `src/components/LexiconTooltips.astro`
   (popover script, injected by `Head.astro`). See [Lexicon tooltips](#lexicon-tooltips).
 - **Reading prerequisites** — `src/components/PrerequisitesBox.astro` in the `MarkdownContent` override, from the
